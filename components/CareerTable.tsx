@@ -9,7 +9,7 @@ import type { CareerRow } from "@/lib/types";
 import { Face, TeamLogo } from "./Face";
 import { PlayerLink } from "./PlayerLink";
 import { LinkWatch } from "./rowLink";
-import { MoreRows, SearchBox, useTable } from "./useTable";
+import { SearchBox, useTable } from "./useTable";
 
 export function CareerTable({ rows }: { rows: CareerRow[] }) {
   const { query, setQuery, sort, setSort, limit, showMore, showAtLeast, link, setLink } = useTable<"glue">("careers", {
@@ -128,7 +128,14 @@ export function CareerTable({ rows }: { rows: CareerRow[] }) {
           </tbody>
         </table>
         {visible.length === 0 && <p className="empty">No player matches “{query}”</p>}
-        <MoreRows limit={limit} total={found.length} onMore={showMore} />
+        {limit < found.length && (
+          <button type="button" className="show-more" onClick={showMore}>
+            Show more
+            <span className="meta">
+              {limit} of {count(found.length)}
+            </span>
+          </button>
+        )}
       </div>
       </ViewTransition>
     </section>
