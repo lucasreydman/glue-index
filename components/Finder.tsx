@@ -35,7 +35,8 @@ export function Finder() {
   const input = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const [active, setActive] = useState(0);
+  /** The row Enter opens. -1 on an empty box, until the arrow keys or the pointer pick one. */
+  const [active, setActive] = useState(-1);
   const [recent, setRecent] = useState<Hit[]>([]);
   const [players, setPlayers] = useState<Entries | null>(null);
   const [failed, setFailed] = useState(false);
@@ -56,7 +57,7 @@ export function Finder() {
       dialog.current.showModal();
       input.current?.focus();
       setQuery("");
-      setActive(0);
+      setActive(-1);
       setRecent(readRecent());
       setOpen(true);
       get();
@@ -106,7 +107,7 @@ export function Finder() {
     if (e.nativeEvent.isComposing) return;
     if ((e.key === "ArrowDown" || e.key === "ArrowUp") && total) {
       e.preventDefault();
-      setActive((a) => (a + (e.key === "ArrowDown" ? 1 : total - 1)) % total);
+      setActive((a) => (e.key === "ArrowDown" ? (a + 1) % total : a > 0 ? a - 1 : total - 1));
     } else if (e.key === "Enter") {
       e.preventDefault();
       // The link's own click, so the progress line and the page transition run as they do for a tap.
@@ -138,7 +139,7 @@ export function Finder() {
             aria-expanded={total > 0}
             aria-controls="finder-list"
             aria-autocomplete="list"
-            aria-activedescendant={open && total ? `find-${active}` : undefined}
+            aria-activedescendant={open && total && active >= 0 ? `find-${active}` : undefined}
             placeholder="Player or team"
             autoComplete="off"
             autoCorrect="off"
@@ -147,7 +148,7 @@ export function Finder() {
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
-              setActive(0);
+              setActive(e.target.value.trim() ? 0 : -1);
             }}
             onKeyDown={onKeyDown}
           />
@@ -172,7 +173,7 @@ export function Finder() {
                         onClick={() => {
                           clearRecent();
                           setRecent([]);
-                          setActive(0);
+                          setActive(-1);
                           input.current?.focus();
                         }}
                       >
