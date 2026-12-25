@@ -1,15 +1,30 @@
 import { NextResponse, type NextRequest } from "next/server";
 import scored from "@/data/site/scored.json";
+import { inOrder, pairPath, readPair } from "@/lib/compare";
 
 const pages = new Map<string, string[]>(Object.entries(scored));
+const has = (key: string, id: string) => Boolean(pages.get(key)?.includes(id));
 
-/**
- * Sends an address nobody has a score at to the ready-made 404 page. Scorecards are drawn on request,
- * and notFound() there answers with an empty page that only scripts fill in.
- */
-export function proxy(request: NextRequest) {
-  const [, , key, id] = request.nextUrl.pathname.split("/");
-  if (!pages.get(key)?.includes(id)) return NextResponse.rewrite(new URL("/404", request.url));
+function exists(path: string): boolean {
+  const [before, after] = path.split("/compare/");
+  if (after === undefined) {
+    const [, , key, id] = path.split("/");
+    return has(key, id);
+  }
+  const pair = readPair(after.split("/"));
+  if (!pair || !has(pair.season, pair.a) || !has(pair.bseason, pair.b)) return false;
+  // A pair opens in either order, but its pictures are only drawn in one.
+  return before === "" || pairPath(inOrder(pair)) === `/compare/${after}`;
 }
 
-export const config = { matcher: ["/night/:date/:id", "/season/:season/:id"] };
+/**
+ * Sends an address nobody has a score at to the ready-made 404 page. Scorecards and comparisons are
+ * drawn on request, and notFound() there answers with an empty page that only scripts fill in.
+ */
+export function proxy(request: NextRequest) {
+  if (!exists(request.nextUrl.pathname)) return NextResponse.rewrite(new URL("/404", request.url));
+}
+
+export const config = {
+  matcher: ["/night/:date/:id", "/season/:season/:id", "/compare/:path+", "/og/compare/:path+", "/og/tall/compare/:path+"],
+};
