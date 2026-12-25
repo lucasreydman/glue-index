@@ -51,10 +51,12 @@ function Seasons({ id, games }: { id: string; games: PlayerGame[] }) {
 }
 
 export function BestNights({ id, games }: { id: string; games: PlayerGame[] }) {
+  const good = games.filter((g) => g.glue > 0).sort((a, b) => b.glue - a.glue);
+  if (good.length === 0) return null;
   return (
     <div>
       <Title>Best nights</Title>
-      <Games id={id} games={[...games].sort((a, b) => b.glue - a.glue).slice(0, 8)} />
+      <Games id={id} games={good.slice(0, 8)} />
     </div>
   );
 }
