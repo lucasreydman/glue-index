@@ -18,11 +18,12 @@ function exists(path: string): boolean {
 }
 
 /**
- * Sends an address nobody has a score at to the ready-made 404 page. Scorecards and comparisons are
- * drawn on request, and notFound() there answers with an empty page that only scripts fill in.
+ * Sends an address nobody has a score at to one that no page has, for the ready-made 404 page. Scorecards and
+ * comparisons are drawn on request, and notFound() there answers with an empty page that only scripts fill in.
+ * Naming /404 itself shows the same page, but Vercel then answers 200.
  */
 export function proxy(request: NextRequest) {
-  if (!exists(request.nextUrl.pathname)) return NextResponse.rewrite(new URL("/404", request.url));
+  if (!exists(request.nextUrl.pathname)) return NextResponse.rewrite(new URL("/not/found", request.url));
 }
 
 export const config = {
