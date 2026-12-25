@@ -4,11 +4,12 @@ import { ArrowDown, ArrowUp, Search } from "lucide-react";
 import { startTransition, useEffect, useRef, useState } from "react";
 import { count } from "@/lib/format";
 import { hydration } from "@/lib/hydrated";
+import type { RowLink } from "./rowLink";
 
 const STEP = 40;
 
 type Sort<K> = { key: K; desc: boolean };
-type Saved<K> = { id: string; query: string; sort: Sort<K>; limit: number };
+type Saved<K> = { id: string; query: string; sort: Sort<K>; limit: number; link: RowLink };
 
 /** What this history entry remembers about the table, so Back lands on the same rows. */
 function saved<K>(id: string): Saved<K> | null {
@@ -28,13 +29,26 @@ export function useTable<K>(id: string, initial: Sort<K>) {
   const [query, setQuery] = useState(start?.query ?? "");
   const [sort, setSort] = useState<Sort<K>>(start?.sort ?? initial);
   const [limit, setLimit] = useState(start?.limit ?? STEP);
+  // What the address asks for. LinkWatch fills it in once the page is in the browser.
+  const [link, setLink] = useState<RowLink>(start?.link ?? { p: null, game: null });
 
   useEffect(() => {
-    const table: Saved<K> = { id, query, sort, limit };
+    const table: Saved<K> = { id, query, sort, limit, link };
     window.history.replaceState({ ...window.history.state, glueTable: table }, "");
-  }, [id, query, sort, limit]);
+  }, [id, query, sort, limit, link]);
 
-  return { query, setQuery, sort, setSort, limit, showMore: () => setLimit((l) => l + STEP) };
+  return {
+    query,
+    setQuery,
+    sort,
+    setSort,
+    limit,
+    showMore: () => setLimit((l) => l + STEP),
+    /** Loads whole batches until the first `n` rows are on the page. */
+    showAtLeast: (n: number) => setLimit((l) => Math.max(l, Math.ceil(n / STEP) * STEP)),
+    link,
+    setLink,
+  };
 }
 
 type MoreProps = { limit: number; total: number; onMore: () => void };

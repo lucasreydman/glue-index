@@ -1,58 +1,215 @@
 "use client";
 
-import { ViewTransition, useMemo } from "react";
+import { ArrowUpRight, ChevronDown, X } from "lucide-react";
+import { Fragment, ViewTransition, startTransition, useEffect, useMemo, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { COMPONENTS } from "@/lib/formula";
-import { CREDIT_INDEXES, DEBIT_INDEXES, componentValue, count, signed } from "@/lib/format";
+import { CREDIT_INDEXES, DEBIT_INDEXES, componentValue, count, signed, split } from "@/lib/format";
 import { matches } from "@/lib/names";
+import { type Scope, context, shareLink } from "@/lib/scope";
+import { contributions } from "@/lib/score";
+import type { Game, Line } from "@/lib/types";
+import { Ledger } from "./Ledger";
 import { PlayerLink } from "./PlayerLink";
+import { LinkWatch, type RowLink, useRowJump, writeLink } from "./rowLink";
+import { ShareButton } from "./ShareButton";
+import { usePhone } from "./usePhone";
 import { MoreRows, SearchBox, SortHeader, sortRows, useTable } from "./useTable";
 
-export type BoardRow = {
-  rank: number;
-  id: string;
-  name: string;
-  team: string;
+/** A line without its contributions: the browser works those out from the counts. */
+export type BoardRow = Omit<Line, "c" | "opp" | "home" | "salary" | "aav"> & {
   where: string;
-  min: number;
-  gp: number;
-  glue: number;
-  up: number;
-  down: number;
-  v: number[];
+  /** Rank on the full board, when this table shows part of one. */
+  overall?: number;
 };
 
 type SortKey = "glue" | "name" | "min" | "gp" | number;
-type Props = { id: string; rows: BoardRow[]; kind: "night" | "season"; title: string };
+type Props = {
+  id: string;
+  rows: BoardRow[];
+  kind: "night" | "season";
+  title: string;
+  mean: number[];
+  sd: number[];
+  /** The night's games. Empty on a season board. */
+  games: Pick<Game, "id" | "home" | "away">[];
+  scope: Scope;
+};
 
 const ORDER = [...CREDIT_INDEXES, ...DEBIT_INDEXES];
+/** Rank, player, GLUE, and either the game or the column sorted by. */
+const PHONE_COLUMNS = 4;
 
-export function BoardTable({ id, rows, kind, title }: Props) {
-  const { query, setQuery, sort, setSort, limit, showMore } = useTable<SortKey>(id, { key: "glue", desc: true });
+export function BoardTable({ id, rows, kind, title, mean, sd, games, scope }: Props) {
+  const { query, setQuery, sort, setSort, limit, showMore, showAtLeast, link, setLink } = useTable<SortKey>(id, {
+    key: "glue",
+    desc: true,
+  });
+  const phone = usePhone();
+  const section = useRef<HTMLElement>(null);
+  const openRow = useRef<HTMLTableRowElement>(null);
+  /** Where to take the reader once the rows are on the page. */
+  const [target, setTarget] = useState<{ to: "row" | "table"; jump: boolean } | null>(null);
 
-  const scale = useMemo(() => rows.reduce((m, r) => Math.max(m, r.up, -r.down), 1), [rows]);
+  const { parts, scale } = useMemo(() => {
+    const parts = new Map(rows.map((r) => [r.id, split(contributions(r.v, mean, sd))]));
+    const scale = [...parts.values()].reduce((m, p) => Math.max(m, p.up, -p.down), 1);
+    return { parts, scale };
+  }, [rows, mean, sd]);
 
-  const visible = useMemo(() => {
+  const gameOf = (team: string) => games.find((g) => g.home === team || g.away === team);
+  const shown = games.find((g) => g.home === link.game);
+
+  const list = (q: string, game?: Props["games"][number]) => {
     const { key, desc } = sort;
     const value = (r: BoardRow) => (typeof key === "number" ? r.v[key] : r[key]);
-    return sortRows(rows.filter((r) => matches(query, r.name, r.team)), value, desc);
-  }, [rows, query, sort]);
+    const inGame = (r: BoardRow) => !game || r.team === game.home || r.team === game.away;
+    return sortRows(rows.filter((r) => inGame(r) && matches(q, r.name, r.team)), value, desc);
+  };
+  const visible = list(query, shown);
 
-  const header = (key: SortKey, label: string, title?: string, className?: string) => (
-    <SortHeader key={key} id={key} label={label} title={title} className={className} sort={sort} onSort={setSort} />
+  /** Opens a player's row wherever it is: past the loaded rows, or outside the filters. */
+  const reveal = (p: string, game: string | null, jump: boolean) => {
+    let at = list(query, games.find((g) => g.home === game)).findIndex((r) => r.id === p);
+    if (at < 0) {
+      setQuery("");
+      game = null;
+      at = list("").findIndex((r) => r.id === p);
+    }
+    showAtLeast(at + 1);
+    setLink({ p, game });
+    setTarget({ to: "row", jump });
+    writeLink({ p, game });
+  };
+
+  const onLink = (asked: RowLink) => {
+    const p = rows.some((r) => r.id === asked.p) ? asked.p : null;
+    const game = games.some((g) => g.home === asked.game) ? asked.game : null;
+    if (p && p !== link.p) return reveal(p, game, false);
+    if (p === link.p && game === link.game) return;
+    setLink({ p, game });
+    if (game && game !== link.game) {
+      setQuery("");
+      setTarget({ to: "table", jump: false });
+    }
+  };
+
+  useRowJump((p) => {
+    if (rows.some((r) => r.id === p)) reveal(p, link.game, true);
+  });
+
+  useEffect(() => {
+    if (!target) return;
+    const el = target.to === "row" ? openRow.current : section.current;
+    const still = !target.jump || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el?.scrollIntoView({ block: "start", behavior: still ? "instant" : "smooth" });
+    if (target.jump) el?.querySelector("button")?.focus({ preventScroll: true });
+  }, [target]);
+
+  const toggle = (row: HTMLTableRowElement, player: string) => {
+    const p = link.p === player ? null : player;
+    const before = row.getBoundingClientRect().top;
+    flushSync(() => setLink({ ...link, p }));
+    // Closing a ledger higher up must not move the row under the reader's finger.
+    window.scrollBy({ top: row.getBoundingClientRect().top - before, behavior: "instant" });
+    writeLink({ p });
+  };
+
+  const header = (key: SortKey, label: string, title?: string, className = "num") => (
+    <SortHeader
+      key={key}
+      id={key}
+      label={label}
+      title={title}
+      className={key === sort.key ? `${className} col-sorted` : className}
+      sort={sort}
+      onSort={setSort}
+    />
   );
+  const cell = (key: SortKey) => (key === sort.key ? "num col-sorted" : "num");
+  const groupStart = (n: number) => (n === 0 || n === CREDIT_INDEXES.length ? " group-start" : "");
+  const byColumn = sort.key !== "glue" && sort.key !== "name";
 
   const pct = (x: number) => `${Math.min(100, (Math.abs(x) / scale) * 100)}%`;
+  const columns = phone ? PHONE_COLUMNS : ORDER.length + (kind === "season" ? 7 : 6);
+
+  const detail = (r: BoardRow) => {
+    const game = gameOf(r.team);
+    return (
+      <tr className="detail">
+        <td colSpan={columns} id={`ledger-${r.id}`}>
+          <div className="detail-body">
+            <p className="detail-context">
+              {r.where} · {context(r, kind)}
+            </p>
+            <Ledger v={r.v} c={contributions(r.v, mean, sd)} glue={r.glue} mean={mean} />
+            <div className="actions">
+              <ShareButton {...shareLink(scope, r)} />
+              {game && (
+                <a className="action" href={`https://www.nba.com/game/${game.id}/box-score`} target="_blank" rel="noopener">
+                  Box score
+                  <ArrowUpRight size={16} strokeWidth={1.5} aria-hidden="true" />
+                  <span className="sr-only"> on NBA.com, opens in a new tab</span>
+                </a>
+              )}
+            </div>
+          </div>
+        </td>
+      </tr>
+    );
+  };
 
   return (
-    <section className="board-section">
-      <div className="board-tools">
+    <section className="board-section" ref={section}>
+      <LinkWatch onChange={onLink} />
+      <div className="board-tools board-tools-sort">
         <h2 className="section-title">{title}</h2>
+        {shown && (
+          <button
+            type="button"
+            className="chip"
+            onClick={() => {
+              // The open row can be further down the full table than it was in one game.
+              showAtLeast(list(query).findIndex((r) => r.id === link.p) + 1);
+              setLink({ ...link, game: null });
+              writeLink({ game: null });
+            }}
+          >
+            <span className="sr-only">Show every game, not only </span>
+            {shown.away} at {shown.home}
+            <X size={16} strokeWidth={1.5} aria-hidden="true" />
+          </button>
+        )}
+        <label className="select sort-select">
+          <span>Sort by</span>
+          <select
+            value={sort.key}
+            onChange={(e) => {
+              const key = (Number.isNaN(Number(e.target.value)) ? e.target.value : Number(e.target.value)) as SortKey;
+              startTransition(() => setSort({ key, desc: key !== "name" }));
+            }}
+          >
+            <option value="glue">GLUE</option>
+            <option value="name">Player</option>
+            {kind === "season" && <option value="gp">Games played</option>}
+            <option value="min">Minutes played</option>
+            {[CREDIT_INDEXES, DEBIT_INDEXES].map((side, n) => (
+              <optgroup key={n} label={n === 0 ? "Credits" : "Debits"}>
+                {side.map((i) => (
+                  <option key={i} value={i}>
+                    {COMPONENTS[i].label}
+                  </option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+        </label>
         <SearchBox value={query} onChange={setQuery} />
       </div>
 
       <ViewTransition update="swap" default="none">
-      <div className="table-scroll">
-        <table className="board">
+      <div className="table-scroll table-fold">
+        <table className={`board board-open ${byColumn ? "by-column" : ""}`}>
           <thead>
             <tr className="board-groups">
               <td colSpan={kind === "season" ? 7 : 6} />
@@ -68,52 +225,70 @@ export function BoardTable({ id, rows, kind, title }: Props) {
                 #
               </th>
               {header("name", "Player", undefined, "col-name")}
-              {header("glue", "GLUE")}
+              {header("glue", "GLUE", undefined, "num col-score")}
               <th scope="col" className="col-strip">
                 <span className="sr-only">Hurt and helped</span>
               </th>
-              <th scope="col">{kind === "night" ? "Game" : "Team"}</th>
+              <th scope="col" className="col-team">
+                {kind === "night" ? "Game" : "Team"}
+              </th>
               {kind === "season" && header("gp", "GP", "Games played")}
               {header("min", "Min", "Minutes played")}
               {ORDER.map((i, n) =>
-                header(
-                  i,
-                  COMPONENTS[i].short,
-                  COMPONENTS[i].label,
-                  n === 0 || n === CREDIT_INDEXES.length ? "num group-start" : "num",
-                ),
+                header(i, COMPONENTS[i].short, COMPONENTS[i].label, `num${groupStart(n)}`),
               )}
             </tr>
           </thead>
           <tbody>
-            {visible.slice(0, limit).map((r) => (
-              <tr key={r.id}>
-                <td className="num col-rank">{r.rank}</td>
-                <th scope="row" className="col-name">
-                  <PlayerLink id={r.id}>{r.name}</PlayerLink>
-                </th>
-                <td className={`num col-glue ${r.glue < 0 ? "down" : ""}`}>{signed(r.glue)}</td>
-                <td className="col-strip">
-                  <span className="strip" aria-hidden="true">
-                    <i className="bar bar-down" style={{ width: pct(r.down) }} />
-                    <i className="bar bar-up" style={{ width: pct(r.up) }} />
-                  </span>
-                </td>
-                <td className="col-team">{r.where}</td>
-                {kind === "season" && <td className="num">{r.gp}</td>}
-                <td className="num">{count(r.min)}</td>
-                {ORDER.map((i, n) => (
-                  <td
-                    key={i}
-                    className={`num ${r.v[i] === 0 ? "zero" : ""} ${
-                      n === 0 || n === CREDIT_INDEXES.length ? "group-start" : ""
-                    }`}
+            {visible.slice(0, limit).map((r) => {
+              const open = r.id === link.p;
+              const { up, down } = parts.get(r.id)!;
+              return (
+                <Fragment key={r.id}>
+                  <tr
+                    ref={open ? openRow : undefined}
+                    data-open={open || undefined}
+                    onClick={(e) => {
+                      // The whole row is a target for a finger. The button is the real control.
+                      if ((e.target as Element).closest("a") || window.getSelection()?.toString()) return;
+                      toggle(e.currentTarget, r.id);
+                    }}
                   >
-                    {componentValue(i, r.v[i])}
-                  </td>
-                ))}
-              </tr>
-            ))}
+                    <td className="num col-rank">{r.rank}</td>
+                    <th scope="row" className="col-name">
+                      <PlayerLink id={r.id}>{r.name}</PlayerLink>
+                    </th>
+                    <td className={`num col-glue ${r.glue < 0 ? "down" : ""}`}>
+                      <button
+                        type="button"
+                        className="open"
+                        aria-expanded={open}
+                        aria-controls={open ? `ledger-${r.id}` : undefined}
+                        aria-label={`${signed(r.glue)}, ledger for ${r.name}`}
+                      >
+                        {signed(r.glue)}
+                        <ChevronDown size={14} strokeWidth={1.5} aria-hidden="true" />
+                      </button>
+                    </td>
+                    <td className="col-strip">
+                      <span className="strip" aria-hidden="true">
+                        <i className="bar bar-down" style={{ width: pct(down) }} />
+                        <i className="bar bar-up" style={{ width: pct(up) }} />
+                      </span>
+                    </td>
+                    <td className="col-team">{r.where}</td>
+                    {kind === "season" && <td className={cell("gp")}>{r.gp}</td>}
+                    <td className={cell("min")}>{count(r.min)}</td>
+                    {ORDER.map((i, n) => (
+                      <td key={i} className={`${cell(i)}${r.v[i] === 0 ? " zero" : ""}${groupStart(n)}`}>
+                        {componentValue(i, r.v[i])}
+                      </td>
+                    ))}
+                  </tr>
+                  {open && detail(r)}
+                </Fragment>
+              );
+            })}
           </tbody>
         </table>
         {visible.length === 0 && <p className="empty">No player matches “{query}”</p>}

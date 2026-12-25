@@ -733,6 +733,48 @@ a.step:active,
   font-size: 15px;
 }
 
+.ledger-note {
+  max-width: 44rem;
+  margin-bottom: 8px;
+  font-size: 13px;
+  line-height: 20px;
+  color: var(--ink-2);
+  text-wrap: pretty;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.action,
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--card);
+  color: var(--ink-2);
+  font-size: 14px;
+  cursor: pointer;
+  transition: background-color 140ms var(--ease), color 140ms var(--ease), transform 140ms var(--ease);
+}
+
+.action:hover,
+.chip:hover {
+  background: var(--raised);
+  color: var(--ink);
+}
+
+.action:active,
+.chip:active {
+  transform: scale(0.97);
+}
+
 /* ------------------------------------------------------------ runners */
 
 .runners {
@@ -814,7 +856,16 @@ a.step:active,
 }
 
 .runner-score {
+  padding: 12px 0;
   font-size: 14px;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+  transition: text-decoration-color 140ms var(--ease);
+}
+
+.runner-score:hover {
+  text-decoration-color: currentColor;
 }
 
 /* ------------------------------------------------------------ tables */
@@ -1037,6 +1088,99 @@ th[aria-sort] .sort {
 .board-careers td,
 .board-careers th {
   padding: 0 12px;
+}
+
+/* A row that opens: the score is the button, and the ledger is a row of its own below. */
+.chip {
+  margin-right: auto;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 13px;
+}
+
+.sort-select {
+  display: none;
+}
+
+.table-fold {
+  container-type: inline-size;
+}
+
+.board-open tbody tr {
+  cursor: pointer;
+  scroll-margin-top: 16px;
+}
+
+.board-open tbody tr.detail {
+  cursor: auto;
+}
+
+.board .open {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 35px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.open svg {
+  color: var(--ink-3);
+  transition: transform 140ms var(--ease);
+}
+
+.open[aria-expanded="true"] svg {
+  transform: rotate(180deg);
+}
+
+/* line the heading up with the figures, not with the arrow beside them */
+.board-open .col-score {
+  padding-right: 26px;
+}
+
+.board tr[data-open] > *,
+.board tbody tr[data-open] .col-name {
+  background: var(--raised);
+}
+
+.board .detail > td {
+  height: auto;
+  padding: 0;
+  white-space: normal;
+}
+
+.board tbody .detail:hover {
+  background: none;
+}
+
+/* stays in view and as wide as the card when the table itself scrolls sideways */
+.detail-body {
+  position: sticky;
+  left: 0;
+  width: 100cqw;
+  padding: 16px;
+}
+
+.detail-context {
+  font-size: 14px;
+  color: var(--ink);
+}
+
+@container (min-width: 880px) {
+  .detail-body .ledger {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 48px;
+  }
+
+  .detail-body .ledger-group + .ledger-group {
+    margin-top: 0;
+  }
+
+  .detail-body .ledger-total {
+    grid-column: 1 / -1;
+  }
 }
 
 /* ------------------------------------------------------------ player */
@@ -1486,6 +1630,68 @@ th[aria-sort] .sort {
     width: 160px;
   }
 
+  /* The table folds to rank, player, score and one more column. The rest is in the ledger. */
+  .board-tools-sort {
+    flex-wrap: wrap;
+  }
+
+  .board-tools-sort .section-title {
+    flex: 1 0 auto;
+  }
+
+  .board-tools-sort .chip {
+    margin-right: 0;
+  }
+
+  .board-tools-sort .search {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+
+  .sort-select {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--ink-2);
+  }
+
+  .sort-select select {
+    max-width: 11rem;
+    text-overflow: ellipsis;
+  }
+
+  .board-open .board-groups,
+  .board-open .col-strip,
+  .board-open.by-column .col-team,
+  .board-open .num:not(.col-rank, .col-score, .col-glue, .col-sorted, .detail *) {
+    display: none;
+  }
+
+  .board-open th,
+  .board-open td {
+    height: 44px;
+  }
+
+  .board-open .col-rank {
+    width: 40px;
+    padding-left: 8px;
+  }
+
+  .board-open .col-name {
+    width: 100%;
+    padding-left: 8px;
+    white-space: normal;
+  }
+
+  .board-open .open {
+    height: 43px;
+  }
+
+  .board-open .group-start {
+    border-left: 0;
+  }
+
   .figures > div,
   .figures > div + div {
     padding: 12px 0;
@@ -1518,6 +1724,10 @@ th[aria-sort] .sort {
     width: auto;
     min-width: 0;
     flex: 0 1 160px;
+  }
+
+  .sort-select select {
+    max-width: 9rem;
   }
 }
 

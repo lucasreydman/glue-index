@@ -1,15 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { ViewTransition, startTransition, useMemo } from "react";
+import { ViewTransition, startTransition, useEffect, useMemo, useRef } from "react";
 import { count, signed } from "@/lib/format";
 import { matches } from "@/lib/names";
 import type { CareerRow } from "@/lib/types";
 import { PlayerLink } from "./PlayerLink";
+import { LinkWatch } from "./rowLink";
 import { MoreRows, SearchBox, useTable } from "./useTable";
 
 export function CareerTable({ rows }: { rows: CareerRow[] }) {
-  const { query, setQuery, sort, setSort, limit, showMore } = useTable<"glue">("careers", { key: "glue", desc: true });
+  const { query, setQuery, sort, setSort, limit, showMore, showAtLeast, link, setLink } = useTable<"glue">("careers", {
+    key: "glue",
+    desc: true,
+  });
   const bottom = !sort.desc;
   const setBottom = (on: boolean) => startTransition(() => setSort({ key: "glue", desc: !on }));
 
@@ -20,8 +24,23 @@ export function CareerTable({ rows }: { rows: CareerRow[] }) {
   const visible = found.slice(0, limit);
   const scale = Math.max(1, rows[0]?.glue ?? 1, -(rows.at(-1)?.glue ?? 0));
 
+  // A ?p=ID link marks the player's row and brings it into view.
+  const marked = useRef<HTMLTableRowElement>(null);
+  const onLink = ({ p }: { p: string | null }) => {
+    if (p === link.p) return;
+    const at = found.findIndex((r) => r.id === p);
+    if (at < 0) return;
+    showAtLeast(at + 1);
+    setLink({ p, game: null });
+  };
+  useEffect(() => {
+    // On Back the browser has already returned to the reader's place.
+    if (link.p && window.scrollY === 0) marked.current?.scrollIntoView({ block: "center" });
+  }, [link.p]);
+
   return (
     <section className="board-section">
+      <LinkWatch onChange={onLink} />
       <div className="board-tools">
         <div className="toggle" role="group" aria-label="Order">
           <button type="button" aria-pressed={!bottom} onClick={() => setBottom(false)}>
@@ -66,7 +85,7 @@ export function CareerTable({ rows }: { rows: CareerRow[] }) {
           </thead>
           <tbody>
             {visible.map((r) => (
-              <tr key={r.id}>
+              <tr key={r.id} ref={r.id === link.p ? marked : undefined} data-open={r.id === link.p || undefined}>
                 <td className="num col-rank">{count(r.rank)}</td>
                 <th scope="row" className="col-name">
                   <PlayerLink id={r.id}>{r.name}</PlayerLink>
