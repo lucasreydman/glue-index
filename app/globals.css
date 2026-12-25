@@ -1254,6 +1254,34 @@ th[aria-sort] .sort {
   padding: 0 12px;
 }
 
+/* set widths, so nothing moves sideways when longer figures load */
+.board-value {
+  table-layout: fixed;
+  min-width: 1080px;
+}
+
+.board-value th:nth-child(1) {
+  width: 56px;
+}
+
+.board-value th:nth-child(3) {
+  width: 144px;
+}
+
+.board-value th:nth-child(4),
+.board-value th:nth-child(n + 8) {
+  width: 104px;
+}
+
+.board-value th:nth-child(5),
+.board-value th:nth-child(6) {
+  width: 88px;
+}
+
+.board-value th:nth-child(7) {
+  width: 120px;
+}
+
 /* A row that opens: the score is the button, and the ledger is a row of its own below. */
 .chip {
   margin-right: auto;
@@ -3236,6 +3264,23 @@ label {
 
   .board-careers .col-name {
     padding-left: 8px;
+  }
+
+  .board-value {
+    min-width: 0;
+  }
+
+  .board-value th:nth-child(1) {
+    width: 40px;
+  }
+
+  .board-value th:nth-child(3) {
+    width: 104px;
+    white-space: normal;
+  }
+
+  .board-value .sort {
+    text-align: right;
   }
 
   .board-fold .col-name {
