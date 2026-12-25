@@ -41,7 +41,7 @@ export function TonightList({ days }: { days: Day[] }) {
   const today = useSyncExternalStore(never, () => easternDate(new Date()), () => null);
   const timeZone = today ? undefined : "America/New_York";
   return (
-    <div>
+    <div className="tonight-days">
       {days.map((day) => (
         <section key={day.date} className="tonight" data-day={day.date} hidden={day.date !== today} suppressHydrationWarning>
           <h2 className="section-title">{day.title}</h2>

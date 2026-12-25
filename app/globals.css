@@ -1337,9 +1337,84 @@ th[aria-sort] .sort {
     margin-top: 32px;
   }
 
-  .board-view > :is(.form, .off-night) {
+  .board-view > :is(.tonight-days, .form, .off-night) {
     order: 2;
+  }
+
+  .board-view > :is(.form, .off-night) {
     margin: 48px 0 0;
+  }
+
+  /* the ledger drops down under its button and Share */
+  .lead > .lead-card {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    scroll-margin-top: 16px;
+  }
+
+  .lead > .lead-card > :is(.hero, .lead-context) {
+    margin-bottom: 4px;
+  }
+
+  .lead > .lead-card > :is(.verdict, .lead-reasons) {
+    margin-bottom: 8px;
+  }
+
+  .lead > .lead-card > * {
+    flex: 0 0 100%;
+    min-width: 0;
+  }
+
+  .lead > .lead-card > :is(.lead-more, .actions) {
+    flex: none;
+  }
+
+  .lead > .lead-card > .ledger {
+    order: 1;
+    margin-top: 4px;
+  }
+
+  .lead-card:has(.lead-more:not([open])) > .ledger {
+    display: none;
+  }
+
+  .lead > .lead-card .action {
+    height: 44px;
+  }
+}
+
+.lead-more summary {
+  list-style: none;
+}
+
+.lead-more summary::-webkit-details-marker {
+  display: none;
+}
+
+.lead-more svg {
+  transition: transform 140ms var(--ease);
+}
+
+.lead-more[open] svg {
+  transform: rotate(180deg);
+}
+
+.lead-reasons {
+  margin-bottom: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.lead-reasons li {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+@media (min-width: 721px) {
+  .lead-more {
+    display: none;
   }
 }
 
@@ -3042,6 +3117,10 @@ html:has(.finder[open]) {
     grid-template-columns: minmax(0, 8.5rem) minmax(0, 1fr) 3.5rem;
     gap: 0 12px;
     font-size: 14px;
+  }
+
+  .tonight {
+    margin: 48px 0 0;
   }
 
   .tonight li {

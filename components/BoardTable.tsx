@@ -1,7 +1,7 @@
 "use client";
 
 import { ArrowUpRight, ChevronDown, X } from "lucide-react";
-import { Fragment, ViewTransition, startTransition, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, ViewTransition, startTransition, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { COMPONENTS } from "@/lib/formula";
 import { CREDIT_INDEXES, DEBIT_INDEXES, componentValue, count, signed, split } from "@/lib/format";
@@ -44,6 +44,9 @@ const PHONE_COLUMNS = 3;
 /** What a phone shows of the board as it stands: the first ten, a button, and the last three. */
 const HEAD = 10;
 const TAIL = 3;
+
+const folded = (row: HTMLElement | null) => row?.getClientRects().length === 0;
+const leadMore = () => document.querySelector(".lead-more");
 
 export function BoardTable({ id, rows, kind, title, mean, sd, games, scope }: Props) {
   const { query, setQuery, sort, setSort, limit, showMore, showAtLeast, link, setLink } = useTable<SortKey>(id, {
@@ -116,9 +119,23 @@ export function BoardTable({ id, rows, kind, title, mean, sd, games, scope }: Pr
     if (rows.some((r) => r.id === p)) reveal(p, link.game, true);
   });
 
+  // On a phone the leader's row is the card above, so his ledger opens there.
+  const leads = link.p !== null && link.p === rows[0]?.id;
+  useEffect(() => {
+    if (leads && folded(openRow.current)) leadMore()?.setAttribute("open", "");
+  }, [leads, phone]);
+
+  // Phones and wide screens leave out different rows. The open one stays when the width changes.
+  const keepOpenRow = useEffectEvent(() => {
+    const at = visible.findIndex((r) => r.id === link.p);
+    if (at >= 0) uncover(at);
+  });
+  useEffect(() => keepOpenRow(), [phone]);
+
   useEffect(() => {
     if (!target) return;
-    const el = target.to === "row" ? openRow.current : section.current;
+    const row = folded(openRow.current) ? leadMore()?.parentElement : openRow.current;
+    const el = target.to === "row" ? row : section.current;
     const still = !target.jump || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     el?.scrollIntoView({ block: "start", behavior: still ? "instant" : "smooth" });
     if (target.jump) el?.querySelector("button")?.focus({ preventScroll: true });
