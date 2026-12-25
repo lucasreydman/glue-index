@@ -215,8 +215,8 @@ export function seasonVerdict({ season: s, star, unqualifiedIn, career }: Season
   const when = s.inProgress ? "this season" : `in ${s.season}`;
   const first =
     s.rank === 1
-      ? `The highest GLUE of ${s.of} qualified players ${when}, at ${signed(s.glue)}`
-      : `${signed(s.glue)} GLUE ${when}, ${ordinal(s.rank)} of ${s.of} qualified players`;
+      ? `The highest GLUE of ${s.of} players ${when}`
+      : `${ordinal(s.rank)} of ${s.of} ${when}`;
 
   const ranked = order(s.c);
   const lead = Math.abs(s.glue) < CLOSE ? 1 : 2;

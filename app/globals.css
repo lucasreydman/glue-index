@@ -965,7 +965,6 @@ a.step:active,
 .glue-line a,
 .game .game-rank,
 .board a,
-.figure-note a,
 .prose a,
 .site-footer a {
   text-decoration: underline;
@@ -980,7 +979,6 @@ a.step:active,
 .glue-line a:hover,
 .game:hover .game-rank,
 .board a:hover,
-.figure-note a:hover,
 .prose a:hover,
 .site-footer a:hover {
   text-decoration-color: var(--ink);
@@ -1382,50 +1380,30 @@ th[aria-sort] .sort {
 
 /* ------------------------------------------------------------ player */
 
-.figures {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 0;
-  margin-bottom: 32px;
-  border-top: 1px solid var(--line-strong);
-  border-bottom: 1px solid var(--line);
+.player-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+  margin-bottom: 8px;
 }
 
-.figures > div {
-  padding: 16px 24px 16px 0;
+.chart-card .page-facts {
+  margin: -12px 0 16px;
 }
 
-.figures > div + div {
-  padding-left: 24px;
-  border-left: 1px solid var(--line);
+.chart-best .chart-value {
+  background: var(--mark);
+  color: var(--ink);
 }
 
-.figures dt {
-  font-size: 13px;
-  line-height: 20px;
-  color: var(--ink-2);
-}
-
-.figures dd {
-  font-family: var(--font-display), sans-serif;
-  font-size: 48px;
-  line-height: 48px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-
-.figures .figure-note {
-  margin-top: 4px;
-  font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 400;
-  color: var(--ink-3);
+.chart-label span {
+  display: block;
 }
 
 .player-split {
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   gap: 32px;
   align-items: start;
 }
@@ -3186,20 +3164,6 @@ label {
     gap: 4px;
   }
 
-  .figures:has(> :nth-child(3):last-child) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .figures:has(> :nth-child(3):last-child) > div {
-    padding: 12px 8px 12px 0;
-    border-top: 0;
-  }
-
-  .figures:has(> :nth-child(3):last-child) > div + div {
-    padding-left: 12px;
-    border-left: 1px solid var(--line);
-  }
-
   .lead-card .hero {
     margin-bottom: 12px;
   }
@@ -3485,30 +3449,6 @@ label {
 
   .board-open .group-start {
     border-left: 0;
-  }
-
-  .figures {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .figures > div,
-  .figures > div + div {
-    padding: 12px 0;
-    border-left: 0;
-  }
-
-  .figures > div:nth-child(even) {
-    padding-left: 16px;
-    border-left: 1px solid var(--line);
-  }
-
-  .figures > div:nth-child(n + 3) {
-    border-top: 1px solid var(--line);
-  }
-
-  .figures dd {
-    font-size: 36px;
-    line-height: 36px;
   }
 
   .acronym {
