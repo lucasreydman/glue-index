@@ -102,7 +102,10 @@ export function Compare({ seasons, boards = {} }: { seasons: string[]; boards?: 
     setLoaded((l) => ({ ...l, ...Object.fromEntries(got.map((b) => [b.season, compareBoard(b)])) }));
   const fetchBoards = async (...wanted: string[]) => keep(await Promise.all(wanted.map(load)));
 
-  const missing = !boardA || !boardB;
+  // Back brings the page as the server sent it: a board of two players, maybe not the ones now asked for.
+  const lacks = (board: CompareBoard | undefined, id: string | null) =>
+    !board || (id !== null && board.players.length < board.of && !board.players.some((l) => l.id === id));
+  const missing = lacks(boardA, ids.a) || lacks(boardB, ids.b);
   useEffect(() => {
     if (!missing) return;
     let here = true;
@@ -139,7 +142,7 @@ export function Compare({ seasons, boards = {} }: { seasons: string[]; boards?: 
       </div>
     );
   }
-  if (!boardA || !boardB) return <CompareSkeleton />;
+  if (missing || !boardA || !boardB) return <CompareSkeleton />;
 
   const nameOf = (id: string | null) =>
     Object.values(loaded).flatMap((b) => b.players).find((l) => l.id === id)?.name;
