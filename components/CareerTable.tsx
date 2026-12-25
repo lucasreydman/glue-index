@@ -4,7 +4,9 @@ import Link from "next/link";
 import { ViewTransition, startTransition, useEffect, useMemo, useRef } from "react";
 import { count, signed } from "@/lib/format";
 import { matches } from "@/lib/names";
+import { teamFor } from "@/lib/teams";
 import type { CareerRow } from "@/lib/types";
+import { Face, TeamLogo } from "./Face";
 import { PlayerLink } from "./PlayerLink";
 import { LinkWatch } from "./rowLink";
 import { MoreRows, SearchBox, useTable } from "./useTable";
@@ -55,7 +57,7 @@ export function CareerTable({ rows }: { rows: CareerRow[] }) {
 
       <ViewTransition update="swap" default="none">
       <div className="table-scroll">
-        <table className="board board-careers">
+        <table className="board board-careers board-fold">
           <thead>
             <tr>
               <th scope="col" className="num col-rank">
@@ -88,7 +90,15 @@ export function CareerTable({ rows }: { rows: CareerRow[] }) {
               <tr key={r.id} ref={r.id === link.p ? marked : undefined} data-open={r.id === link.p || undefined}>
                 <td className="num col-rank">{count(r.rank)}</td>
                 <th scope="row" className="col-name">
-                  <PlayerLink id={r.id}>{r.name}</PlayerLink>
+                  <span className="who">
+                    <Face id={r.id} name={r.name} size={28} />
+                    <span className="who-text">
+                      <PlayerLink id={r.id}>{r.name}</PlayerLink>
+                      <span className="who-team">
+                        {r.seasons} {r.seasons === 1 ? "season" : "seasons"}, {signed(r.avg)} each
+                      </span>
+                    </span>
+                  </span>
                 </th>
                 <td className={`num col-glue ${r.glue < 0 ? "down" : ""}`}>{signed(r.glue)}</td>
                 <td className="col-strip">
@@ -103,7 +113,16 @@ export function CareerTable({ rows }: { rows: CareerRow[] }) {
                 <td className="num">
                   <Link href={`/season/${r.best.season}`}>{r.best.season}</Link> {signed(r.best.glue)}
                 </td>
-                <td className="col-team">{r.teams.join(", ")}</td>
+                <td className="col-team">
+                  <span className="team-run">
+                    {r.teams.map((t) => (
+                      <span key={t} className="with-logo">
+                        <TeamLogo code={t} size={20} />
+                        {teamFor(t) ? <span className="sr-only">{t}</span> : t}
+                      </span>
+                    ))}
+                  </span>
+                </td>
               </tr>
             ))}
           </tbody>

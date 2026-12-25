@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CountUp } from "@/components/CountUp";
+import { TeamLogo } from "@/components/Face";
 import { BestNights, GameLog } from "@/components/GameLog";
 import { GlueLine } from "@/components/GlueLine";
+import { Hero } from "@/components/Hero";
 import { Ledger } from "@/components/Ledger";
 import { Page } from "@/components/Page";
 import { RankBar } from "@/components/RankBar";
@@ -12,6 +14,7 @@ import { getCareers, getIndex, getPlayer } from "@/lib/data";
 import { COMPONENTS } from "@/lib/formula";
 import { CREDIT_INDEXES, DEBIT_INDEXES, componentValue, count, money, ordinal, signed } from "@/lib/format";
 import { pageMeta } from "@/lib/meta";
+import { teamFor, teamName } from "@/lib/teams";
 import type { PlayerSeason } from "@/lib/types";
 
 type Props = { params: Promise<{ id: string }> };
@@ -90,13 +93,28 @@ export default async function PlayerPage({ params }: Props) {
   const featured = current ?? seasons.at(-1);
   const scale = stripScale(seasons);
   const teams = [...new Set((seasons.length > 0 ? seasons : games).map((s) => s.team))];
+  // the latest night knows about a trade before the season totals do
+  const team = (current || !featured ? games.at(-1)?.team : undefined) ?? featured?.team ?? teams[0] ?? "";
+  const club = teamFor(team);
 
   return (
     <Page id={`player-${id}`}>
-      <header className="page-head">
+      <div className="player-head">
+        <Hero
+          id={id}
+          name={player.name}
+          team={team}
+          kicker={
+            <>
+              <TeamLogo code={team} size={24} eager />
+              {club ? teamName(club) : team}
+            </>
+          }
+          glue={featured?.glue}
+          note={featured && (current ? "GLUE this season" : `GLUE in ${featured.season}`)}
+          heading={(name) => <h1 className="hero-name">{name}</h1>}
+        />
         <div>
-          <p className="meta">Player</p>
-          <h1 className="page-title">{player.name}</h1>
           {verdict && <Verdict text={verdict.text} />}
           {featured && verdict?.above != null && (
             <RankBar rank={featured.rank} of={featured.of} above={verdict.above} />
@@ -119,52 +137,37 @@ export default async function PlayerPage({ params }: Props) {
             )}
           </p>
         </div>
-      </header>
+      </div>
 
-      {(career || current) && (
+      {career && (
         <dl className="figures">
-          {current && (
-            <div>
-              <dt>This season</dt>
-              <dd className={current.glue < 0 ? "down" : undefined}>
-                <CountUp value={current.glue} />
-              </dd>
-              <dd className="figure-note">
-                rank {current.rank} of {current.of}, in progress
-              </dd>
-            </div>
-          )}
-          {career && (
-            <>
-              <div>
-                <dt>Career GLUE</dt>
-                <dd className={career.glue < 0 ? "down" : undefined}>
-                  <CountUp value={career.glue} />
-                </dd>
-                <dd className="figure-note">
-                  rank {count(career.rank)} of {count(careers.length)}
-                </dd>
-              </div>
-              <div>
-                <dt>Per season</dt>
-                <dd className={career.avg < 0 ? "down" : undefined}>
-                  <CountUp value={career.avg} />
-                </dd>
-                <dd className="figure-note">
-                  over {career.seasons} completed {career.seasons === 1 ? "season" : "seasons"}
-                </dd>
-              </div>
-              <div>
-                <dt>Best season</dt>
-                <dd className={career.best.glue < 0 ? "down" : undefined}>
-                  <CountUp value={career.best.glue} />
-                </dd>
-                <dd className="figure-note">
-                  <Link href={`/season/${career.best.season}`}>{career.best.season}</Link>
-                </dd>
-              </div>
-            </>
-          )}
+          <div>
+            <dt>Career GLUE</dt>
+            <dd className={career.glue < 0 ? "down" : undefined}>
+              <CountUp value={career.glue} />
+            </dd>
+            <dd className="figure-note">
+              rank {count(career.rank)} of {count(careers.length)}
+            </dd>
+          </div>
+          <div>
+            <dt>Per season</dt>
+            <dd className={career.avg < 0 ? "down" : undefined}>
+              <CountUp value={career.avg} />
+            </dd>
+            <dd className="figure-note">
+              over {career.seasons} completed {career.seasons === 1 ? "season" : "seasons"}
+            </dd>
+          </div>
+          <div>
+            <dt>Best season</dt>
+            <dd className={career.best.glue < 0 ? "down" : undefined}>
+              <CountUp value={career.best.glue} />
+            </dd>
+            <dd className="figure-note">
+              <Link href={`/season/${career.best.season}`}>{career.best.season}</Link>
+            </dd>
+          </div>
         </dl>
       )}
 
@@ -236,7 +239,12 @@ export default async function PlayerPage({ params }: Props) {
                     <th scope="row" className="col-name">
                       <Link href={`/season/${s.season}`}>{s.season}</Link>
                     </th>
-                    <td className="col-team">{s.team}</td>
+                    <td className="col-team">
+                      <span className="with-logo">
+                        <TeamLogo code={s.team} size={18} />
+                        {s.team}
+                      </span>
+                    </td>
                     <td className="num">{s.gp}</td>
                     <td className="num">{count(s.min)}</td>
                     <td className={`num col-glue ${s.glue < 0 ? "down" : ""}`}>{signed(s.glue)}</td>

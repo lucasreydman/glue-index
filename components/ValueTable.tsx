@@ -3,6 +3,7 @@
 import { ViewTransition, useMemo } from "react";
 import { count, money, signed } from "@/lib/format";
 import { matches } from "@/lib/names";
+import { Face, TeamLogo } from "./Face";
 import { PlayerLink } from "./PlayerLink";
 import { MoreRows, SearchBox, SortHeader, sortRows, useTable } from "./useTable";
 
@@ -74,10 +75,18 @@ export function ValueTable({ id, rows }: { id: string; rows: ValueRow[] }) {
                 <tr key={r.id}>
                   <td className="num col-rank">{r.rank}</td>
                   <th scope="row" className="col-name">
-                    <PlayerLink id={r.id}>{r.name}</PlayerLink>
+                    <span className="who">
+                      <Face id={r.id} name={r.name} size={28} />
+                      <PlayerLink id={r.id}>{r.name}</PlayerLink>
+                    </span>
                   </th>
                   <td className="num col-glue">{signed(r.per)}</td>
-                  <td className="col-team">{r.team}</td>
+                  <td className="col-team">
+                    <span className="with-logo">
+                      <TeamLogo code={r.team} size={18} />
+                      {r.team}
+                    </span>
+                  </td>
                   <td className="num">{count(r.min)}</td>
                   <td className="num">{signed(r.glue)}</td>
                   <td className="col-strip">

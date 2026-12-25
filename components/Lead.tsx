@@ -1,17 +1,27 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { signed } from "@/lib/format";
 import { type Scope, context, shareLink, where } from "@/lib/scope";
 import type { Line } from "@/lib/types";
-import { CountUp } from "./CountUp";
+import { Face, TeamLogo } from "./Face";
+import { Hero } from "./Hero";
 import { Ledger } from "./Ledger";
 import { RowJump } from "./rowLink";
 import { ShareButton } from "./ShareButton";
 import { Strip, stripScale } from "./Strip";
 
-type Props = { lines: Line[]; kind: "night" | "season"; runnersTitle: string; mean: number[]; scope: Scope };
+type Props = {
+  lines: Line[];
+  kind: "night" | "season";
+  runnersTitle: string;
+  mean: number[];
+  scope: Scope;
+  /** What the leader did, in words. */
+  verdict?: ReactNode;
+};
 
 /** The top of a board: the leader's full ledger beside the next nine. */
-export function Lead({ lines, kind, runnersTitle, mean, scope }: Props) {
+export function Lead({ lines, kind, runnersTitle, mean, scope, verdict }: Props) {
   const [first, ...rest] = lines;
   if (!first) return null;
   const runners = rest.slice(0, 9);
@@ -23,9 +33,13 @@ export function Lead({ lines, kind, runnersTitle, mean, scope }: Props) {
       {items.map((l) => (
         <li key={l.id} className="runner">
           <span className="num runner-rank">{l.rank}</span>
+          <Face id={l.id} name={l.name} size={40} />
           <span className="runner-who">
             <Link href={`/player/${l.id}`}>{l.name}</Link>
-            <span className="runner-team">{where(l)}</span>
+            <span className="runner-team with-logo">
+              <TeamLogo code={l.team} size={16} />
+              {where(l)}
+            </span>
           </span>
           <Strip c={l.c} scale={scale} />
           <RowJump id={l.id} className={`num runner-score ${l.glue < 0 ? "down" : ""}`}>
@@ -40,23 +54,27 @@ export function Lead({ lines, kind, runnersTitle, mean, scope }: Props) {
   return (
     <section className="lead">
       <article className="card lead-card">
-        <header className="lead-head">
-          <div>
-            <p className="meta">Rank 1</p>
-            <h2 className="lead-name">
+        <Hero
+          id={first.id}
+          name={first.name}
+          team={first.team}
+          kicker="Rank 1 by GLUE"
+          glue={first.glue}
+          heading={(name) => (
+            <h2 className="hero-name">
               <Link href={`/player/${first.id}`}>
-                <mark>{first.name}</mark>
+                <mark>{name}</mark>
               </Link>
             </h2>
-            <p className="lead-context">{where(first)} · {context(first, kind)}</p>
-          </div>
-          <p className="lead-score">
-            <span className="meta">GLUE</span>
-            <span className={`figure ${first.glue < 0 ? "down" : ""}`}>
-              <CountUp value={first.glue} />
-            </span>
-          </p>
-        </header>
+          )}
+        />
+        <p className="lead-context with-logo">
+          <TeamLogo code={first.team} size={20} eager />
+          <span>
+            {where(first)} · {context(first, kind)}
+          </span>
+        </p>
+        {verdict}
         <Ledger v={first.v} c={first.c} glue={first.glue} mean={mean} />
         <div className="actions">
           <ShareButton {...shareLink(scope, first)} />
