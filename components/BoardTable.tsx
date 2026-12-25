@@ -152,7 +152,7 @@ export function BoardTable({ id, rows, kind, title, mean, sd, games, scope }: Pr
             <p className="detail-context">
               {r.where} · {context(r, kind)}
             </p>
-            <Ledger v={r.v} c={contributions(r.v, mean, sd)} glue={r.glue} mean={mean} />
+            <Ledger v={r.v} c={contributions(r.v, mean, sd)} glue={r.glue} />
             <div className="actions">
               <ShareButton {...shareLink(scope, r)} />
               {game && (

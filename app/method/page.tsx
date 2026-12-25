@@ -157,7 +157,8 @@ export default async function MethodPage() {
         <h2 id="example">The full example</h2>
         <p>
           Each row is one of {leader.name}&rsquo;s fourteen components in {board.season}: the raw count, then what it did
-          to the score. The rows add up to {signed(leader.glue)}, give or take a hundredth or two of rounding.
+          to the score. Too few of a credit is red, few of a
+          debit is green. The rows add up to {signed(leader.glue)}, give or take a hundredth or two of rounding.
         </p>
       </div>
       <div className="card lead-card method-example">

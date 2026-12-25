@@ -14,14 +14,13 @@ type Props = {
   lines: Line[];
   kind: "night" | "season";
   runnersTitle: string;
-  mean: number[];
   scope: Scope;
   /** What the leader did, in words. */
   verdict?: ReactNode;
 };
 
 /** The top of a board: the leader's full ledger beside the next nine. */
-export function Lead({ lines, kind, runnersTitle, mean, scope, verdict }: Props) {
+export function Lead({ lines, kind, runnersTitle, scope, verdict }: Props) {
   const [first, ...rest] = lines;
   if (!first) return null;
   const runners = rest.slice(0, 9);
@@ -75,7 +74,7 @@ export function Lead({ lines, kind, runnersTitle, mean, scope, verdict }: Props)
           </span>
         </p>
         {verdict}
-        <Ledger v={first.v} c={first.c} glue={first.glue} mean={mean} />
+        <Ledger v={first.v} c={first.c} glue={first.glue} />
         <div className="actions">
           <ShareButton {...shareLink(scope, first)} />
         </div>

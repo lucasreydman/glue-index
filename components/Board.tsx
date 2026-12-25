@@ -51,7 +51,7 @@ export async function Board({ id, lines, kind, runnersTitle, tableTitle, between
   }));
   return (
     <>
-      <Lead lines={ranked} kind={kind} runnersTitle={runnersTitle} mean={mean} scope={scope} verdict={verdict} />
+      <Lead lines={ranked} kind={kind} runnersTitle={runnersTitle} scope={scope} verdict={verdict} />
       {between}
       <BoardTable
         id={id}

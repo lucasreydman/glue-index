@@ -862,15 +862,6 @@ a.step:active,
   font-size: 15px;
 }
 
-.ledger-note {
-  max-width: 44rem;
-  margin-bottom: 8px;
-  font-size: 13px;
-  line-height: 20px;
-  color: var(--ink-2);
-  text-wrap: pretty;
-}
-
 .actions {
   display: flex;
   flex-wrap: wrap;
