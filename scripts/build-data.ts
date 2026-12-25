@@ -31,6 +31,7 @@ import { addNightVerdicts, addPlayerVerdicts, scoreScale } from "./lib/verdicts.
 import { buildEvidence } from "./lib/evidence.ts";
 import { writeTeams } from "./lib/teams.ts";
 import type { Award } from "./lib/evidence.ts";
+import { finderPlayers } from "./lib/finder.ts";
 import { addRankRanges } from "./lib/settled.ts";
 import type { RawSalaries } from "./lib/salaries.ts";
 import { existsSync } from "node:fs";
@@ -375,6 +376,7 @@ for (const n of nights) {
   await writeJson(path.join(PUBLIC, `glue-${n.date}.json`), n);
 }
 if (nights.length) await writeJson(path.join(PUBLIC, "latest.json"), nights.at(-1));
+await writeJson(path.join(PUBLIC, "search.json"), await finderPlayers(files.values()));
 for (const f of files.values()) await writeJson(path.join(SITE, "players", `${f.id}.json`), f);
 
 await writeTeams(SITE, boards[0], nights);

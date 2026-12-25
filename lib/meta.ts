@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 
 export const SITE_URL = "https://glue-index.vercel.app";
 export const SITE_NAME = "GLUE Index";
+/** --paper in app/globals.css, for the places a browser draws before or around the page. */
+export const PAPER = "#eef1ea";
 export const DESCRIPTION =
   "GLUE (Gritty, Low-Usage, Errorless) ranks NBA players by the possessions they win and the mistakes they avoid. Scored every night, every season since 2005-06.";
 

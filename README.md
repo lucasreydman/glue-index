@@ -15,7 +15,8 @@ pbpstats.com ──▶ scripts/fetch.ts ──▶ data/raw/        (committed)
                  scripts/build-data.ts ◀─┘
                          │
                          ├──▶ data/site/     scored JSON the pages are built from
-                         └──▶ public/data/   the same boards as a public JSON API
+                         └──▶ public/data/   the same boards as a public JSON API,
+                                  │          and search.json for the search dialog
                                   │
                               next build ──▶ static site on Vercel
 ```
