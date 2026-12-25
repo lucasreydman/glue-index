@@ -2927,10 +2927,14 @@ html:has(.finder[open]) {
 
 .tonight li {
   display: grid;
-  grid-template-columns: 7rem repeat(2, minmax(0, 1fr));
+  grid-template-columns: 11rem repeat(2, minmax(0, 1fr));
   align-items: center;
   gap: 0 24px;
   border-bottom: 1px solid var(--line);
+}
+
+.tonight-game {
+  font-weight: 600;
 }
 
 .tonight-side {
@@ -3126,15 +3130,19 @@ html:has(.finder[open]) {
   .tonight li {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0 12px;
-    padding-top: 8px;
+    padding: 12px 0 4px;
   }
 
-  .tonight li > .meta {
+  .tonight-game {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     grid-column: 1 / -1;
   }
 
   .tonight-side {
     gap: 8px;
+    padding: 8px 0;
   }
 
   .tonight-name {

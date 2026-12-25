@@ -27,8 +27,7 @@ function Leader({ code, best }: Side) {
       <span className="runner-who">
         <span className="tonight-name">{best ? best.name : teamFor(code)?.name}</span>
         <span className="runner-team with-logo">
-          <TeamLogo code={code} size={16} />
-          {code}
+          {best && code}
           {best && <span className={`num ${best.glue < 0 ? "down" : "up"}`}>{signed(best.glue)}</span>}
         </span>
       </span>
@@ -48,13 +47,19 @@ export function TonightList({ days }: { days: Day[] }) {
           <ul>
             {day.games.map(({ away, home, tip }) => (
               <li key={home.code}>
-                <span className="meta">
+                <span className="tonight-game">
+                  <span className="with-logo">
+                    <TeamLogo code={away.code} size={24} />
+                    {away.code} <span className="page-title-dim">at</span>
+                    <TeamLogo code={home.code} size={24} />
+                    {home.code}
+                  </span>
                   {tip ? (
-                    <time dateTime={tip} suppressHydrationWarning>
+                    <time className="meta" dateTime={tip} suppressHydrationWarning>
                       {new Date(tip).toLocaleTimeString("en-US", { ...CLOCK, timeZone })}
                     </time>
                   ) : (
-                    "Time not set"
+                    <span className="meta">Time not set</span>
                   )}
                 </span>
                 <Leader {...away} />
