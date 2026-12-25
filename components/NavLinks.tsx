@@ -11,7 +11,7 @@ const LINKS = [
   { href: "/", label: "Nights", icon: CalendarDays, segments: [null, "night"] },
   { href: "/season", label: "Seasons", icon: ChartNoAxesColumn, segments: ["season"] },
   { href: "/teams", label: "Teams", icon: Shield, segments: ["teams", "team"] },
-  { href: "/careers", label: "Careers", icon: TrendingUp, segments: ["careers", "player"] },
+  { href: "/careers", label: "Careers", icon: TrendingUp, segments: ["careers"] },
   { href: "/method", label: "Method", icon: null, segments: ["method"] },
 ];
 
