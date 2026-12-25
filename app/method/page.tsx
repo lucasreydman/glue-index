@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Face } from "@/components/Face";
 import { Ledger } from "@/components/Ledger";
 import { Page } from "@/components/Page";
 import { getEvidence, getIndex, getLatestCompleteSeason } from "@/lib/data";
@@ -248,7 +249,10 @@ export default async function MethodPage() {
             {award.map((a) => (
               <tr key={a.season}>
                 <th scope="row" className="col-name">
-                  {a.rank === null ? a.name : <Link href={`/player/${a.id}`}>{a.name}</Link>}
+                  <span className="who">
+                    <Face id={a.id} name={a.name} size={28} />
+                    {a.rank === null ? a.name : <Link href={`/player/${a.id}`}>{a.name}</Link>}
+                  </span>
                 </th>
                 <td className="nowrap">
                   <a href={a.source}>{a.season}</a>

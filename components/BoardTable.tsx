@@ -9,6 +9,7 @@ import { matches } from "@/lib/names";
 import { type Scope, context, shareLink } from "@/lib/scope";
 import { contributions } from "@/lib/score";
 import type { Game, Line } from "@/lib/types";
+import { Face, TeamLogo } from "./Face";
 import { Ledger } from "./Ledger";
 import { PlayerLink } from "./PlayerLink";
 import { LinkWatch, type RowLink, openedHere, useRowJump, writeLink } from "./rowLink";
@@ -38,8 +39,8 @@ type Props = {
 };
 
 const ORDER = [...CREDIT_INDEXES, ...DEBIT_INDEXES];
-/** Rank, player, GLUE, and either the game or the column sorted by. */
-const PHONE_COLUMNS = 4;
+/** Rank, player and GLUE, then the column sorted by when that is another one. */
+const PHONE_COLUMNS = 3;
 
 export function BoardTable({ id, rows, kind, title, mean, sd, games, scope }: Props) {
   const { query, setQuery, sort, setSort, limit, showMore, showAtLeast, link, setLink } = useTable<SortKey>(id, {
@@ -140,7 +141,7 @@ export function BoardTable({ id, rows, kind, title, mean, sd, games, scope }: Pr
   const byColumn = sort.key !== "glue" && sort.key !== "name";
 
   const pct = (x: number) => `${Math.min(100, (Math.abs(x) / scale) * 100)}%`;
-  const columns = phone ? PHONE_COLUMNS : ORDER.length + (kind === "season" ? 7 : 6);
+  const columns = phone ? PHONE_COLUMNS + (byColumn ? 1 : 0) : ORDER.length + (kind === "season" ? 7 : 6);
 
   const detail = (r: BoardRow) => {
     const game = gameOf(r.team);
@@ -271,7 +272,16 @@ export function BoardTable({ id, rows, kind, title, mean, sd, games, scope }: Pr
                   >
                     <td className="num col-rank">{r.rank}</td>
                     <th scope="row" className="col-name">
-                      <PlayerLink id={r.id}>{r.name}</PlayerLink>
+                      <span className="who">
+                        <Face id={r.id} name={r.name} size={28} />
+                        <span className="who-text">
+                          <PlayerLink id={r.id}>{r.name}</PlayerLink>
+                          <span className="who-team with-logo">
+                            <TeamLogo code={r.team} size={14} />
+                            {r.where}
+                          </span>
+                        </span>
+                      </span>
                     </th>
                     <td className={`num col-glue ${r.glue < 0 ? "down" : ""}`}>
                       <button
@@ -291,7 +301,12 @@ export function BoardTable({ id, rows, kind, title, mean, sd, games, scope }: Pr
                         <i className="bar bar-up" style={{ width: pct(up) }} />
                       </span>
                     </td>
-                    <td className="col-team">{r.where}</td>
+                    <td className="col-team">
+                      <span className="with-logo">
+                        <TeamLogo code={r.team} size={18} />
+                        {r.where}
+                      </span>
+                    </td>
                     {kind === "season" && <td className={cell("gp")}>{r.gp}</td>}
                     <td className={cell("min")}>{count(r.min)}</td>
                     {ORDER.map((i, n) => (

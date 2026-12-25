@@ -5,6 +5,7 @@ import path from "node:path";
 import { ImageResponse } from "next/og";
 import { signed } from "./format";
 import { ACRONYM } from "./formula";
+import { ogFace } from "./og-face";
 
 const PAPER = "#eef1ea";
 const INK = "#14201b";
@@ -25,6 +26,8 @@ export const ink = (x: number) => (x < 0 ? DEBIT : CREDIT);
 
 export type CardRow = { label: string; value: number };
 type Card = {
+  /** Whose photo to draw. */
+  id: string;
   /** Small line above the name. */
   kicker: string;
   name: string;
@@ -76,7 +79,9 @@ export async function render(children: React.ReactNode) {
 }
 
 /** A name, its score and the reasons for it. */
-export function card({ kicker, name, score, rows, foot }: Card) {
+export async function card({ id, kicker, name, score, rows, foot }: Card) {
+  const face = await ogFace(id);
+  if (face) return faceCard({ kicker, name, score, rows, foot }, face);
   // The display face averages about 0.38em a letter: long names shrink to stay on one line.
   const size = Math.min(136, Math.floor(740 / (name.length * 0.38)));
   const scale = Math.max(1, ...rows.map((r) => Math.abs(r.value)));
@@ -119,6 +124,56 @@ export function card({ kicker, name, score, rows, foot }: Card) {
         ))}
       </div>
       <span style={{ marginTop: "auto", fontSize: 28, color: INK_2 }}>{foot}</span>
+    </div>,
+  );
+}
+
+/** The same with his photo standing on the rule, as at the top of the site's own pages. */
+function faceCard({ kicker, name, score, rows, foot }: Omit<Card, "id">, face: string) {
+  const [first, ...rest] = name.split(" ");
+  const lines = rest.length > 0 ? [first, rest.join(" ")] : [first];
+  const size = Math.min(112, Math.floor(560 / (Math.max(...lines.map((l) => l.length)) * 0.4)));
+  return render(
+    <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
+      <div style={{ display: "flex", height: 294, borderBottom: `4px solid ${INK}` }}>
+        <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
+          <span style={{ marginTop: 18, marginBottom: 4, whiteSpace: "nowrap", fontFamily: "Mono", fontSize: 26, color: INK_2 }}>{kicker}</span>
+          {lines.map((line) => (
+            <div key={line} style={{ display: "flex", position: "relative", alignSelf: "flex-start" }}>
+              <div
+                style={{
+                  position: "absolute",
+                  left: -8,
+                  right: -8,
+                  top: size * 0.56,
+                  height: size * 0.32,
+                  background: MARK,
+                }}
+              />
+              <span style={{ fontFamily: "Display", fontSize: size, lineHeight: 1 }}>{line}</span>
+            </div>
+          ))}
+        </div>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={face} alt="" width={386} height={282} style={{ alignSelf: "flex-end" }} />
+      </div>
+      <div style={{ display: "flex", flex: 1, alignItems: "center" }}>
+        <span style={{ width: 330, fontFamily: "Display", fontSize: 150, lineHeight: 1, color: ink(score) }}>
+          {signed(score)}
+        </span>
+        <div style={{ display: "flex", flexDirection: "column", flex: 1 }}>
+          {rows.map((r) => (
+            <div
+              key={r.label}
+              style={{ display: "flex", justifyContent: "space-between", padding: "3px 0", borderBottom: `1px solid ${LINE}` }}
+            >
+              <span style={{ fontSize: 36 }}>{r.label}</span>
+              <span style={{ fontFamily: "Mono", fontSize: 32, color: ink(r.value) }}>{signed(r.value)}</span>
+            </div>
+          ))}
+          <span style={{ marginTop: 10, fontSize: 26, color: INK_2 }}>{foot}</span>
+        </div>
+      </div>
     </div>,
   );
 }

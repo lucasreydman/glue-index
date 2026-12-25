@@ -13,6 +13,7 @@ type Props = {
   tableTitle: string;
   /** Shown between the leaders and the table. */
   between?: React.ReactNode;
+  verdict?: React.ReactNode;
 };
 
 /** The averages behind a board, and how to refer to it from elsewhere. */
@@ -27,7 +28,7 @@ async function source(id: string, kind: Props["kind"]) {
 }
 
 /** A leaderboard: the leader's ledger, the next nine, then every qualified player. */
-export async function Board({ id, lines, kind, runnersTitle, tableTitle, between }: Props) {
+export async function Board({ id, lines, kind, runnersTitle, tableTitle, between, verdict }: Props) {
   const { mean, sd, games, players, scope } = await source(id, kind);
   // Stars are ranked among themselves here, but a shared link opens the full board.
   const overall = new Map(lines.length < players.length ? players.map((p) => [p.id, p.rank]) : []);
@@ -50,7 +51,7 @@ export async function Board({ id, lines, kind, runnersTitle, tableTitle, between
   }));
   return (
     <>
-      <Lead lines={ranked} kind={kind} runnersTitle={runnersTitle} mean={mean} scope={scope} />
+      <Lead lines={ranked} kind={kind} runnersTitle={runnersTitle} mean={mean} scope={scope} verdict={verdict} />
       {between}
       <BoardTable
         id={id}

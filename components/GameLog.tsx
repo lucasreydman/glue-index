@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { mediumDate, signed } from "@/lib/format";
 import type { PlayerGame } from "@/lib/types";
+import { TeamLogo } from "./Face";
 
 const SHOWN = 10;
 
@@ -12,8 +13,13 @@ function Games({ id, games }: { id: string; games: PlayerGame[] }) {
         <li key={g.date}>
           <Link className="game" href={`/night/${g.date}?p=${id}`} prefetch={false}>
             <span>{mediumDate(g.date)}</span>
-            <span className="runner-team">
-              {g.team} {g.home ? "vs" : "at"} {g.opp} · {Math.round(g.min)} min
+            <span className="runner-team with-logo">
+              <TeamLogo code={g.opp} size={18} />
+              <span>
+                {g.team} {g.home ? "vs" : "at"} {g.opp}
+                <span className="game-dot"> · </span>
+                <span className="game-min">{Math.round(g.min)} min</span>
+              </span>
             </span>
             <span className="num game-rank">
               {g.rank} of {g.of}

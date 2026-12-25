@@ -16,6 +16,7 @@ export async function GET(_: Request, { params }: Props) {
   const board = await getSeason(season);
   const [first, ...rest] = board.players;
   return card({
+    id: first.id,
     kicker: `${season} season${board.inProgress ? ", in progress" : ""} · rank 1`,
     name: first.name,
     score: first.glue,

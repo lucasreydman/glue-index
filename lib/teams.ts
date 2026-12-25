@@ -22,4 +22,7 @@ const BY_CODE = new Map(TEAMS.map((t) => [t.code, t]));
 export const teamFor = (code: string): Team | undefined => BY_CODE.get(code);
 export const teamName = (t: Team) => `${t.city} ${t.name}`;
 export const logoUrl = (t: Team) => `https://cdn.nba.com/logos/nba/${t.nbaId}/primary/L/logo.svg`;
-export const faceUrl = (playerId: string) => `https://cdn.nba.com/headshots/nba/latest/260x190/${playerId}.png`;
+/** The three sizes the NBA keeps: about 15, 55 and 190 KB. */
+export type FaceSize = "260x190" | "520x380" | "1040x760";
+export const faceUrl = (playerId: string, size: FaceSize = "260x190") =>
+  `https://cdn.nba.com/headshots/nba/latest/${size}/${playerId}.png`;

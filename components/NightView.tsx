@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getIndex, getNight } from "@/lib/data";
 import { count, dateRange, easternTime, longDate } from "@/lib/format";
 import { Board } from "./Board";
+import { TeamLogo } from "./Face";
 import { GlueLine } from "./GlueLine";
 import { OffNightForm } from "./OffNightForm";
 import { Page } from "./Page";
@@ -15,6 +16,7 @@ export async function NightView({ date, home = false }: { date: string; home?: b
   const { games, players, baseline } = night;
   const missing = night.missing?.length ?? 0;
   const total = games.length + missing;
+  const [weekday, day] = longDate(date).split(", ");
 
   return (
     <Page id={`night-${date}`}>
@@ -22,9 +24,11 @@ export async function NightView({ date, home = false }: { date: string; home?: b
         <div>
           <p className="meta">Glue guys of the night</p>
           <h1 className="page-title">
-            {longDate(date)} <span className="page-title-dim">{year}</span>
+            {weekday},{" "}
+            <span className="nowrap">
+              {day} <span className="page-title-dim">{year}</span>
+            </span>
           </h1>
-          {night.verdict && <Verdict text={night.verdict.text} name={players[0].name} href={`/player/${players[0].id}`} />}
           <GlueLine />
           <p className="page-sub page-facts">
             <span className="nowrap">
@@ -49,9 +53,11 @@ export async function NightView({ date, home = false }: { date: string; home?: b
           <li key={g.id}>
             <Link href={`/night/${date}?game=${g.home}#slate`} prefetch={false}>
               <span className={g.awayPts > g.homePts ? "won" : undefined}>
+                <TeamLogo code={g.away} size={18} />
                 {g.away} {g.awayPts}
               </span>
               <span className={g.homePts > g.awayPts ? "won" : undefined}>
+                <TeamLogo code={g.home} size={18} />
                 {g.home} {g.homePts}
               </span>
             </Link>
@@ -62,7 +68,14 @@ export async function NightView({ date, home = false }: { date: string; home?: b
       {home && <OffNightForm latest={date} empty={games.length === 0} />}
 
       <div id="slate">
-        <Board id={`night-${date}`} lines={players} kind="night" runnersTitle="Next nine" tableTitle="Full slate" />
+        <Board
+          id={`night-${date}`}
+          lines={players}
+          kind="night"
+          runnersTitle="Next nine"
+          tableTitle="Full slate"
+          verdict={night.verdict && <Verdict text={night.verdict.text} />}
+        />
       </div>
 
       <p className="baseline">

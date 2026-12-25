@@ -24,6 +24,7 @@ export async function GET(_: Request, { params }: Props) {
   const season = seasons.at(-1);
   if (season) {
     return card({
+      id,
       kicker: `${season.season} season${season.inProgress ? ", in progress" : ""}`,
       name,
       score: season.glue,
@@ -34,6 +35,7 @@ export async function GET(_: Request, { params }: Props) {
   if (games.length === 0) return plainCard(name, "NBA player on GLUE Index");
   const best = games.reduce((a, g) => (g.glue > a.glue ? g : a));
   return card({
+    id,
     kicker: `Best game · ${mediumDate(best.date)}`,
     name,
     score: best.glue,

@@ -24,6 +24,7 @@ export async function GET(_: Request, { params }: Props) {
       ? `Tied with ${second.name}`
       : "Glue guy of the night";
   return card({
+    id: first.id,
     kicker: `${role} · ${shortDate(date)}, ${date.slice(0, 4)}`,
     name: first.name,
     score: first.glue,
