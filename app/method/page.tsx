@@ -4,9 +4,15 @@ import { Ledger } from "@/components/Ledger";
 import { Page } from "@/components/Page";
 import { getIndex, getLatestCompleteSeason } from "@/lib/data";
 import { BASELINE_MIN_GAMES, COMPONENTS, STAR_USAGE, USAGE_INDEX, VERSION } from "@/lib/formula";
-import { count, signed } from "@/lib/format";
+import { count, monthLabel, signed } from "@/lib/format";
+import { pageMeta } from "@/lib/meta";
 
-export const metadata: Metadata = { title: "Method" };
+export const metadata: Metadata = pageMeta({
+  title: "How GLUE is calculated",
+  description:
+    "The formula behind GLUE (Gritty, Low-Usage, Errorless): seven credits, seven debits, their weights, a worked example and what is left out on purpose.",
+  path: "/method",
+});
 
 const Z_SCORE = `<math display="block"><mrow>
   <msub><mi>z</mi><mrow><mi>p</mi><mo>,</mo><mi>i</mi></mrow></msub><mo>=</mo>
@@ -192,8 +198,15 @@ export default async function MethodPage() {
           slate, because a two-game night would make an ordinary line look historic. He is compared with every
           qualified player-game of the season to date, that night included. In the first weeks of a season that pool
           is thin, so it is topped up with the nearest games outside it until it holds{" "}
-          {count(BASELINE_MIN_GAMES)} player-games. The pool used is printed under the date on every night.
+          {count(BASELINE_MIN_GAMES)} player-games. The pool used is printed below the board on every night.
         </p>
+        {index.scale && (
+          <p>
+            Across the {count(index.scale.games)} player-games scored since {monthLabel(index.scale.from.slice(0, 7))},
+            the middle score is {signed(index.scale.median)}. One in ten reaches {signed(index.scale.p90)} and one in
+            a hundred {signed(index.scale.p99)}. The usual nightly winner is around {signed(index.scale.medianWinner)}.
+          </p>
+        )}
         <p>
           Once that pool is full, a night is scored against the season as it stood, so later games never change it. The
           only edits are the league&rsquo;s own stat corrections in the first day or two.

@@ -4,6 +4,7 @@ import { SeasonHead } from "@/components/SeasonHead";
 import { ValueTable, type ValueRow } from "@/components/ValueTable";
 import { getIndex, getSeason } from "@/lib/data";
 import { mediumDate, split } from "@/lib/format";
+import { pageMeta } from "@/lib/meta";
 
 type Props = { params: Promise<{ season: string }> };
 
@@ -16,7 +17,11 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { season } = await params;
-  return { title: `Best value, ${season}` };
+  return pageMeta({
+    title: `Best value NBA glue guys, ${season}`,
+    description: `Players with a positive GLUE score in ${season}, ranked by GLUE per $1M of salary, with this season's pay and the average a year on the deal.`,
+    path: `/season/${season}/value`,
+  });
 }
 
 export default async function ValuePage({ params }: Props) {

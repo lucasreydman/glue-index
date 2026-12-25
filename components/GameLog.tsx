@@ -1,0 +1,66 @@
+import Link from "next/link";
+import { mediumDate, signed } from "@/lib/format";
+import type { PlayerGame } from "@/lib/types";
+
+const SHOWN = 10;
+
+/** Each row is one link to that night with this player's line opened. */
+function Games({ id, games }: { id: string; games: PlayerGame[] }) {
+  return (
+    <ol className="game-list">
+      {games.map((g) => (
+        <li key={g.date}>
+          <Link className="game" href={`/night/${g.date}?p=${id}`} prefetch={false}>
+            <span>{mediumDate(g.date)}</span>
+            <span className="runner-team">
+              {g.team} {g.home ? "vs" : "at"} {g.opp} · {Math.round(g.min)} min
+            </span>
+            <span className="num game-rank">
+              {g.rank} of {g.of}
+            </span>
+            <span className={`num runner-score ${g.glue < 0 ? "down" : ""}`}>{signed(g.glue)}</span>
+          </Link>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function Seasons({ id, games }: { id: string; games: PlayerGame[] }) {
+  const seasons = [...new Set(games.map((g) => g.season))];
+  return seasons.map((season) => (
+    <div key={season} className="game-season">
+      <h3 className="meta">{season}</h3>
+      <Games id={id} games={games.filter((g) => g.season === season)} />
+    </div>
+  ));
+}
+
+export function BestNights({ id, games }: { id: string; games: PlayerGame[] }) {
+  return (
+    <div>
+      <h2 className="section-title">Best nights</h2>
+      <Games id={id} games={[...games].sort((a, b) => b.glue - a.glue).slice(0, 8)} />
+    </div>
+  );
+}
+
+/** Every stored game, newest first. The browser folds the long tail, so it opens without JavaScript. */
+export function GameLog({ id, games }: { id: string; games: PlayerGame[] }) {
+  const newest = [...games].reverse();
+  const rest = newest.slice(SHOWN);
+  return (
+    <div>
+      <h2 className="section-title">Game log</h2>
+      <Seasons id={id} games={newest.slice(0, SHOWN)} />
+      {rest.length > 0 && (
+        <details className="game-more">
+          <summary>
+            {rest.length} earlier {rest.length === 1 ? "game" : "games"}
+          </summary>
+          <Seasons id={id} games={rest} />
+        </details>
+      )}
+    </div>
+  );
+}

@@ -5,6 +5,7 @@ import { NavLinks } from "@/components/NavLinks";
 import { NavProgress } from "@/components/NavProgress";
 import { getIndex } from "@/lib/data";
 import { ACRONYM } from "@/lib/formula";
+import { DESCRIPTION, SITE_NAME, SITE_URL, pageMeta } from "@/lib/meta";
 import "./globals.css";
 
 const sans = Sofia_Sans({ subsets: ["latin"], variable: "--font-sans" });
@@ -12,9 +13,10 @@ const display = Sofia_Sans_Extra_Condensed({ subsets: ["latin"], variable: "--fo
 const mono = Sometype_Mono({ subsets: ["latin"], variable: "--font-mono" });
 
 export const metadata: Metadata = {
-  title: { default: "GLUE Index", template: "%s · GLUE Index" },
-  description:
-    "GLUE (Gritty, Low-Usage, Errorless) ranks NBA players by the possessions they win and the mistakes they avoid. Scored every night, every season since 2005-06.",
+  // The defaults for any page that sets nothing of its own, minus a canonical address it would get wrong.
+  ...pageMeta({ title: SITE_NAME, description: DESCRIPTION }),
+  metadataBase: new URL(SITE_URL),
+  title: { default: SITE_NAME, template: `%s · ${SITE_NAME}` },
 };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
@@ -49,7 +51,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             affiliated with the NBA.
           </p>
           <p>
-            <Link href="/method">How GLUE is calculated</Link>
+            <Link href="/method">How GLUE is calculated</Link> · <a href="/feed.xml">Feed</a>
           </p>
         </footer>
       </body>

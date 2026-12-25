@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { NightView } from "@/components/NightView";
-import { getIndex } from "@/lib/data";
-import { longDate } from "@/lib/format";
+import { getIndex, getNight } from "@/lib/data";
+import { pageMeta } from "@/lib/meta";
+import { nightTitle } from "@/lib/verdict";
 
 type Props = { params: Promise<{ date: string }> };
 
@@ -14,7 +15,13 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { date } = await params;
-  return { title: `${longDate(date)}, ${date.slice(0, 4)}` };
+  const night = await getNight(date);
+  return pageMeta({
+    title: nightTitle(night),
+    description: night.verdict?.text ?? "",
+    path: `/night/${date}`,
+    image: `/og/night/${date}`,
+  });
 }
 
 export default async function NightPage({ params }: Props) {
