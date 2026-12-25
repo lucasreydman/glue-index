@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Face, TeamLogo } from "@/components/Face";
-import { GlueLine } from "@/components/GlueLine";
 import { Page } from "@/components/Page";
 import { ShareButton } from "@/components/ShareButton";
 import { LastGame, RecentBest, Roster } from "@/components/TeamView";
@@ -55,7 +54,6 @@ export default async function TeamPage({ params }: Props) {
             </h1>
           </div>
           <Verdict text={verdict} name={best?.name} href={best && `/player/${best.id}`} />
-          <GlueLine />
           <p className="page-sub page-facts">
             {players.length} qualified {players.length === 1 ? "player" : "players"} · {season}
             {inProgress && asOf ? ` through ${mediumDate(asOf)}` : " season"}

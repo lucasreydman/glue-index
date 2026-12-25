@@ -948,6 +948,16 @@ a.step:active,
   font-size: 14px;
 }
 
+.game-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.game-title .meta {
+  font-weight: 400;
+}
+
 .game-season {
   margin-top: 16px;
 }
@@ -1337,9 +1347,84 @@ th[aria-sort] .sort {
     margin-top: 32px;
   }
 
-  .board-view > :is(.form, .off-night) {
+  .board-view > :is(.tonight-days, .form, .off-night) {
     order: 2;
+  }
+
+  .board-view > :is(.form, .off-night) {
     margin: 48px 0 0;
+  }
+
+  /* the ledger drops down under its button and Share */
+  .lead > .lead-card {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    scroll-margin-top: 16px;
+  }
+
+  .lead > .lead-card > :is(.hero, .lead-context) {
+    margin-bottom: 4px;
+  }
+
+  .lead > .lead-card > :is(.verdict, .lead-reasons) {
+    margin-bottom: 8px;
+  }
+
+  .lead > .lead-card > * {
+    flex: 0 0 100%;
+    min-width: 0;
+  }
+
+  .lead > .lead-card > :is(.lead-more, .actions) {
+    flex: none;
+  }
+
+  .lead > .lead-card > .ledger {
+    order: 1;
+    margin-top: 4px;
+  }
+
+  .lead-card:has(.lead-more:not([open])) > .ledger {
+    display: none;
+  }
+
+  .lead > .lead-card .action {
+    height: 44px;
+  }
+}
+
+.lead-more summary {
+  list-style: none;
+}
+
+.lead-more summary::-webkit-details-marker {
+  display: none;
+}
+
+.lead-more svg {
+  transition: transform 140ms var(--ease);
+}
+
+.lead-more[open] svg {
+  transform: rotate(180deg);
+}
+
+.lead-reasons {
+  margin-bottom: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.lead-reasons li {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+@media (min-width: 721px) {
+  .lead-more {
+    display: none;
   }
 }
 
@@ -1481,6 +1566,7 @@ th[aria-sort] .sort {
 
 .season-chart {
   display: grid;
+  grid-template-columns: repeat(var(--seasons), minmax(40px, 72px));
   gap: 8px;
   justify-content: start;
   min-width: min-content;
@@ -2852,10 +2938,14 @@ html:has(.finder[open]) {
 
 .tonight li {
   display: grid;
-  grid-template-columns: 7rem repeat(2, minmax(0, 1fr));
+  grid-template-columns: 11rem repeat(2, minmax(0, 1fr));
   align-items: center;
   gap: 0 24px;
   border-bottom: 1px solid var(--line);
+}
+
+.tonight-game {
+  font-weight: 600;
 }
 
 .tonight-side {
@@ -3044,18 +3134,26 @@ html:has(.finder[open]) {
     font-size: 14px;
   }
 
+  .tonight {
+    margin: 48px 0 0;
+  }
+
   .tonight li {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 0 12px;
-    padding-top: 8px;
+    padding: 12px 0 4px;
   }
 
-  .tonight li > .meta {
+  .tonight-game {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
     grid-column: 1 / -1;
   }
 
   .tonight-side {
     gap: 8px;
+    padding: 8px 0;
   }
 
   .tonight-name {
@@ -3223,7 +3321,9 @@ html:has(.finder[open]) {
 
 .team-run {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 4px 0;
 }
 
 @media (max-width: 960px) {
@@ -3401,6 +3501,52 @@ html:has(.finder[open]) {
 }
 
 @media (max-width: 720px) {
+  /* name and weight on one line, the reason under them, then what one event is worth */
+  .weights-table thead {
+    display: none;
+  }
+
+  .weights-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 16px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .weights-table tr:last-child {
+    border-bottom: 0;
+  }
+
+  .weights-table .board tr > * {
+    height: auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .weights-table .board tr > :nth-child(n + 3) {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+
+  /* ten whole bars across. A shorter career gets wider ones, a longer one scrolls */
+  .chart-card {
+    container-type: inline-size;
+  }
+
+  .season-chart {
+    gap: 4px;
+    grid-template-columns: repeat(
+      var(--seasons),
+      max((100cqw - 36px) / 10, min(72px, (100cqw - (var(--seasons) - 1) * 4px) / var(--seasons)))
+    );
+  }
+
+  .season-chart .num {
+    font-family: var(--font-display), sans-serif;
+    font-size: 14px;
+  }
+
   /* season, team, games, GLUE and rank: the season's link opens the rest of his line */
   .board-seasons .board-groups,
   .board-seasons :is(th, td):is(:nth-child(4), :nth-child(n + 7)) {

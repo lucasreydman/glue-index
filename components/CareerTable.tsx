@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ViewTransition, startTransition, useEffect, useMemo, useRef } from "react";
 import { count, signed } from "@/lib/format";
 import { matches } from "@/lib/names";
-import { teamFor } from "@/lib/teams";
+import { oldTeamName, teamFor } from "@/lib/teams";
 import type { CareerRow } from "@/lib/types";
 import { Face, TeamLogo } from "./Face";
 import { PlayerLink } from "./PlayerLink";
@@ -118,7 +118,7 @@ export function CareerTable({ rows }: { rows: CareerRow[] }) {
                     {r.teams.map((t) => (
                       <span key={t} className="with-logo">
                         <TeamLogo code={t} size={20} />
-                        {teamFor(t) ? <span className="sr-only">{t}</span> : t}
+                        {teamFor(t) ? <span className="sr-only">{t}</span> : oldTeamName(t)}
                       </span>
                     ))}
                   </span>

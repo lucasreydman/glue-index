@@ -3,7 +3,7 @@
 //   node scripts/check-verdicts.ts
 import path from "node:path";
 import type { CareerRow, Line, Night, PlayerFile, SeasonBoard, SiteIndex } from "../lib/types.ts";
-import { ROOT, readJson } from "./lib/pbp.ts";
+import { RAW, ROOT, type RawSeason, readJson } from "./lib/pbp.ts";
 
 const SITE = path.join(ROOT, "data", "site");
 const index = await readJson<SiteIndex>(path.join(SITE, "index.json"));
@@ -118,12 +118,53 @@ const careers = await readJson<CareerRow[]>(path.join(SITE, "careers.json"));
 const boards = new Map<string, SeasonBoard>();
 for (const s of index.seasons) boards.set(s, await readJson<SeasonBoard>(path.join(SITE, "seasons", `${s}.json`)));
 
+// Minutes this season straight from the raw totals, and the bar they are measured against.
+const going = [...boards.values()].find((b) => b.inProgress);
+const totals = going && (await readJson<RawSeason>(path.join(RAW, "seasons", `${going.season}.json`)));
+const seconds = new Map(totals?.players.map((p) => [p.id, p.sec]));
+
 for (const id of index.playerIds) {
   const player = await readJson<PlayerFile>(path.join(SITE, "players", `${id}.json`));
   const text = player.verdict?.text ?? "";
   const where = `player ${id} ${player.name}`;
   if (/undefined|NaN|null|Infinity|  /.test(text) || !text.endsWith(".")) failures.push(`${where}: broken text "${text}"`);
   const season = player.seasons.at(-1);
+  const sec = seconds.get(id);
+  const short = going && sec !== undefined && !season?.inProgress;
+  const said = verify(where, text, [
+    ["standing", /Played ([\d,]+) of the ([\d,]+) minutes it takes to qualify this season/, (m) =>
+      Boolean(short) && number(m[1]) === Math.floor(sec! / 60) && number(m[2]) === going!.minMinutes && number(m[1]) < number(m[2])],
+  ]);
+  if (short && said === 0) failures.push(`${where}: does not say how his season stands`);
+
+  const played = nights.filter((n) => n.season === going?.season && n.players.some((l) => l.id === id));
+  if (Boolean(player.latest) !== (played.length > 0 && !season?.inProgress)) failures.push(`${where}: wrong page lead`);
+  if (player.latest) {
+    const night = played.at(-1)!;
+    const line = night.players.find((l) => l.id === id)!;
+    const day = new Date(`${night.date}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
+    const n = verify(where, text, [
+      ["night", /^(\d+)\w\w of (\d+) on (\w+ \d+, \d+) (at|against) (\w+)\./, (m) =>
+        Number(m[1]) === line.rank && Number(m[2]) === night.players.length && m[3] === day &&
+        night.games.some((g) => (m[4] === "at" ? g.home === m[5] && g.away === line.team : g.away === m[5] && g.home === line.team))],
+    ]);
+    if (n === 0 || player.latest !== night.date) failures.push(`${where}: latest night "${text}"`);
+    for (const [verb, extreme] of [["helped", Math.max(...line.c)], ["hurt", Math.min(...line.c)]] as const) {
+      const reason = text.match(new RegExp(`${verb} most by (.+?)(?:, hurt|\\. |\\.$)`, "i"))?.[1];
+      if (!reason) {
+        if (verb === "helped" ? extreme > 0 : extreme < 0) failures.push(`${where}: no reason that ${verb}`);
+        continue;
+      }
+      checked++;
+      const usage = reason.match(/([\d.]+)% usage/);
+      const event = COLUMN.map(([pattern, column]) => ({ m: reason.match(pattern), column })).find((x) => x.m);
+      const column = usage ? 8 : event?.column;
+      const value = usage ? Number(usage[1]) : event?.m?.[1] === "no" ? 0 : Number(event?.m?.[1]);
+      const real = column === 8 ? Number(line.v[8].toFixed(1)) : line.v[column ?? 0];
+      if (column === undefined || line.c[column] !== extreme || value !== real) failures.push(`${where}: "${reason}" is not what ${verb} most`);
+    }
+    continue;
+  }
   if (!season) {
     const best = [...player.games].sort((a, b) => b.glue - a.glue)[0];
     const n = verify(where, text, [
@@ -150,7 +191,7 @@ for (const id of index.playerIds) {
     ["rank", /(?:^|\. )(\d+)\w\w of (\d+) (?:this season|in )/, (m) => Number(m[1]) >= place && Number(m[1]) < place + ties && Number(m[2]) === board.players.length],
     ["first", /The highest GLUE of (\d+)/, (m) => place === 1 && Number(m[1]) === board.players.length],
     ["season", / in (\d{4}-\d\d)\./, (m) => m[1] === season.season && !board.inProgress],
-    ["this season", / this season\./, () => board.inProgress],
+    ["this season", / of \d+ (?:players )?this season\./, () => board.inProgress],
     ["stars", /That is (\d+)\w\w among the (\d+) players at 27% usage or more/, (m) => Number(m[2]) === stars.length && stars[Number(m[1]) - 1].id === id],
     ["star rule", /marks down players/, () => line.v[8] >= 27 && line.glue < 0],
   ]);

@@ -5,6 +5,14 @@ import { TeamLogo } from "./Face";
 
 const SHOWN = 10;
 
+function Title({ children }: { children: string }) {
+  return (
+    <h2 className="section-title game-title">
+      {children} <span className="meta">Night score</span>
+    </h2>
+  );
+}
+
 /** Each row is one link to that night with this player's line opened. */
 function Games({ id, games }: { id: string; games: PlayerGame[] }) {
   return (
@@ -43,10 +51,12 @@ function Seasons({ id, games }: { id: string; games: PlayerGame[] }) {
 }
 
 export function BestNights({ id, games }: { id: string; games: PlayerGame[] }) {
+  const good = games.filter((g) => g.glue > 0).sort((a, b) => b.glue - a.glue);
+  if (good.length === 0) return null;
   return (
     <div>
-      <h2 className="section-title">Best nights</h2>
-      <Games id={id} games={[...games].sort((a, b) => b.glue - a.glue).slice(0, 8)} />
+      <Title>Best nights</Title>
+      <Games id={id} games={good.slice(0, 8)} />
     </div>
   );
 }
@@ -57,7 +67,7 @@ export function GameLog({ id, games }: { id: string; games: PlayerGame[] }) {
   const rest = newest.slice(SHOWN);
   return (
     <div>
-      <h2 className="section-title">Game log</h2>
+      <Title>Game log</Title>
       <Seasons id={id} games={newest.slice(0, SHOWN)} />
       {rest.length > 0 && (
         <details className="game-more">

@@ -1,8 +1,10 @@
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { signed } from "@/lib/format";
+import { signed, tone } from "@/lib/format";
 import { type Scope, context, shareLink, where } from "@/lib/scope";
 import type { Line } from "@/lib/types";
+import { lineRows } from "@/lib/verdict";
 import { Face, TeamLogo } from "./Face";
 import { Hero } from "./Hero";
 import { Ledger } from "./Ledger";
@@ -20,7 +22,7 @@ type Props = {
   verdict?: ReactNode;
 };
 
-/** The top of a board: the leader's full ledger beside the next nine. */
+/** The top of a board: the leader's full ledger beside the next nine. On a phone the ledger is behind a button. */
 export function Lead({ lines, kind, runnersTitle, scope, verdict }: Props) {
   const [first, ...rest] = lines;
   if (!first) return null;
@@ -74,7 +76,30 @@ export function Lead({ lines, kind, runnersTitle, scope, verdict }: Props) {
             {where(first)} · {context(first, kind)}
           </span>
         </p>
-        {verdict}
+        {verdict ?? (
+          <ul className="lead-reasons only-phone">
+            {lineRows(first, 2).map((r) => (
+              <li key={r.label}>
+                {r.label} <span className={`num ${tone(r.value)}`}>{signed(r.value)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {/* app/globals.css hides the ledger while this is shut, and only on a phone */}
+        <details className="lead-more" suppressHydrationWarning>
+          <summary className="action">
+            Full ledger
+            <ChevronDown size={16} strokeWidth={1.5} aria-hidden="true" />
+          </summary>
+        </details>
+        {/* A link to the leader opens his ledger while the page is still being read in, so nothing moves afterwards. */}
+        <script
+          type={typeof window === "undefined" ? "text/javascript" : "text/plain"}
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{
+            __html: `if(new URLSearchParams(location.search).get("p")==="${first.id}")document.currentScript.previousElementSibling.open=true`,
+          }}
+        />
         <Ledger v={first.v} c={first.c} glue={first.glue} />
         {scope && (
           <div className="actions">

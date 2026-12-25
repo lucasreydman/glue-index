@@ -21,6 +21,15 @@ const BY_CODE = new Map(TEAMS.map((t) => [t.code, t]));
 /** Undefined for a code no current team uses, such as SEA or NJN. */
 export const teamFor = (code: string): Team | undefined => BY_CODE.get(code);
 export const teamName = (t: Team) => `${t.city} ${t.name}`;
+
+const OLD_NAMES: Record<string, string> = {
+  NJN: "New Jersey Nets",
+  NOH: "New Orleans Hornets",
+  NOK: "New Orleans/Oklahoma City Hornets",
+  SEA: "Seattle SuperSonics",
+};
+/** For a team that no longer exists, whose code few people know. */
+export const oldTeamName = (code: string) => OLD_NAMES[code] ?? code;
 export const logoUrl = (t: Team) => `https://cdn.nba.com/logos/nba/${t.nbaId}/primary/L/logo.svg`;
 /** The three sizes the NBA keeps: about 15, 55 and 190 KB. */
 export type FaceSize = "260x190" | "520x380" | "1040x760";

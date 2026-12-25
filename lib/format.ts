@@ -58,11 +58,15 @@ export function monthLabel(yearMonth: string): string {
   return utc(`${yearMonth}-01`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 }
 
-/** A timestamp in the league's own time: "Dec 24, 11:33 AM ET". */
 /** The date in New York at a moment, as YYYY-MM-DD. */
 export const easternDate = (at: string | Date) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date(at));
 
+/** A late game in the west is still tonight's after midnight in New York, so a day of games lasts until 3am. */
+export const LATE = 3 * 3_600_000;
+export const gameDay = (at: string | Date) => easternDate(new Date(new Date(at).getTime() - LATE));
+
+/** A timestamp in the league's own time: "Dec 24, 11:33 AM ET". */
 export function easternTime(iso: string): string {
   const text = new Date(iso).toLocaleString("en-US", {
     month: "short",

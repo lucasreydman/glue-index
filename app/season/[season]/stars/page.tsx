@@ -39,24 +39,26 @@ export default async function StarsPage({ params }: Props) {
     <Page id={`stars-${season}`}>
       <SeasonHead board={board} index={index} view="stars" label="Gluiest stars" shareText={list?.text}>
         <span className="nowrap">
-          {stars.length} qualified players at {STAR_USAGE}%+ usage
+          {stars.length} players at {STAR_USAGE}%+ usage
         </span>{" "}
         ·{" "}
         <span className="nowrap">
           {positive} {positive === 1 ? "scores" : "score"} above zero
-        </span>{" "}
-        · <span className="nowrap">scored against the whole league, ranked among themselves</span>
+        </span>
       </SeasonHead>
 
       {stars.length > 0 ? (
-        <Board
-          id={`stars-${season}`}
-          lines={stars}
-          kind="season"
-          runnersTitle="Next nine"
-          tableTitle="Every star"
-          sharedAsList
-        />
+        <>
+          <Board
+            id={`stars-${season}`}
+            lines={stars}
+            kind="season"
+            runnersTitle="Next nine"
+            tableTitle="Every star"
+            sharedAsList
+          />
+          <p className="baseline">Qualified players, scored against the whole league</p>
+        </>
       ) : (
         <p className="empty">No qualified player is at {STAR_USAGE}% usage yet</p>
       )}

@@ -35,20 +35,15 @@ export default async function ValuePage({ params }: Props) {
   return (
     <Page id={`value-${season}`}>
       <SeasonHead board={board} index={index} view="value" label="Most GLUE per dollar" shareText={list?.text}>
-        <span className="nowrap">{rows.length} players with a positive score and a listed contract</span> ·{" "}
-        <span className="nowrap">ranked by GLUE per $1M of this season&rsquo;s salary</span> ·{" "}
-        <span className="nowrap">
-          contracts from Basketball Reference, {board.salariesAsOf && mediumDate(board.salariesAsOf)}
-        </span>
-        {unlisted > 0 && (
-          <>
-            {" "}
-            · <span className="nowrap">{unlisted} qualified players have no listed contract, mostly two-way deals</span>
-          </>
-        )}
+        {rows.length} players by GLUE per $1M of this season&rsquo;s salary
       </SeasonHead>
 
       <ValueTable id={`value-${season}`} rows={rows} />
+      <p className="baseline">
+        Players above zero with a listed contract.
+        {unlisted > 0 && ` ${unlisted} qualified players have none, mostly two-way deals.`} Contracts from Basketball
+        Reference, {board.salariesAsOf && mediumDate(board.salariesAsOf)}
+      </p>
     </Page>
   );
 }

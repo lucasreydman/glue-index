@@ -2,7 +2,7 @@
 // no sentence ever knows about a later game.
 import { STAR_USAGE, USAGE_INDEX } from "../../lib/formula.ts";
 import type { Night, PlayerFile, SeasonBoard, SiteIndex } from "../../lib/types.ts";
-import { MIN_WINDOW, gamesVerdict, median, nightVerdict, seasonVerdict } from "../../lib/verdict.ts";
+import { MIN_WINDOW, gamesVerdict, latestVerdict, median, nightVerdict, seasonVerdict } from "../../lib/verdict.ts";
 
 const ascending = (a: number, b: number) => a - b;
 
@@ -54,7 +54,13 @@ export function addNightVerdicts(nights: Night[]): void {
   });
 }
 
-export function addPlayerVerdicts(files: PlayerFile[], boards: SeasonBoard[], nights: Night[]): void {
+/** `minutes`: everyone's in the season in progress, qualified or not. */
+export function addPlayerVerdicts(
+  files: PlayerFile[],
+  boards: SeasonBoard[],
+  nights: Night[],
+  minutes: Map<string, number>,
+): void {
   const facts = new Map(
     boards.map((b) => [
       b.season,
@@ -64,28 +70,40 @@ export function addPlayerVerdicts(files: PlayerFile[], boards: SeasonBoard[], ni
       },
     ]),
   );
-  const current = boards.find((b) => b.inProgress)?.season;
+  const current = boards.find((b) => b.inProgress);
+  const byDate = new Map(nights.map((n) => [n.date, n]));
   const newest = boards[0]?.season;
   const careers = files.filter((f) => f.career).length;
   const since = boards.at(-1)?.season ?? "";
 
   for (const f of files) {
     const season = f.seasons.at(-1);
+    const min = minutes.get(f.id);
+    const standing = current && !season?.inProgress && min !== undefined ? { min, bar: current.minMinutes } : null;
+    const last = f.games.at(-1);
+    if (current && !season?.inProgress && last?.season === current.season) {
+      const { players } = byDate.get(last.date)!;
+      f.latest = last.date;
+      f.verdict = {
+        text: latestVerdict(players.find((l) => l.id === f.id)!, players.length, last.date, standing),
+        above: players.filter((l) => l.glue > 0).length,
+      };
+      continue;
+    }
     if (!season) {
-      f.verdict = { text: gamesVerdict(f.games, nights[0].date), above: null };
+      f.verdict = { text: gamesVerdict(f.games, nights[0].date, standing), above: null };
       continue;
     }
     const { above, stars } = facts.get(season.season)!;
     const star = stars.indexOf(f.id);
-    const waiting = current && season.season !== current && f.games.some((g) => g.season === current);
     f.verdict = {
       text: seasonVerdict({
         season,
         star: star < 0 ? null : { rank: star + 1, of: stars.length },
-        unqualifiedIn: waiting ? current : null,
+        standing,
         // Someone with no game in the newest season and none of its minutes: the career is the story.
         career:
-          f.career && f.career.seasons > 1 && season.season !== newest && !f.games.some((g) => g.season === newest)
+          f.career && f.career.seasons > 1 && season.season !== newest && !standing && !f.games.some((g) => g.season === newest)
             ? { glue: f.career.glue, rank: f.career.rank, of: careers, since }
             : null,
       }),
