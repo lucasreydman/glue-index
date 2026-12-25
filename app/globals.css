@@ -728,6 +728,10 @@ a.step:active,
   color: var(--credit);
 }
 
+.figure.down {
+  color: var(--debit);
+}
+
 /* ------------------------------------------------------------ faces and logos */
 
 .face {
@@ -1313,30 +1317,6 @@ th[aria-sort] .sort {
 .scorecard {
   max-width: 44rem;
   margin-inline: auto;
-}
-
-.scorecard-who {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-/* on a phone the face and the score share a line, and the name gets the full width under them */
-@media (max-width: 720px) {
-  .scorecard .lead-head {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    align-items: center;
-  }
-
-  .scorecard-who {
-    display: contents;
-  }
-
-  .scorecard-who > div {
-    grid-row: 2;
-    grid-column: 1 / -1;
-  }
 }
 
 .detail-context {
@@ -3363,15 +3343,27 @@ label {
   /* one row that scrolls sideways, so fifteen games do not push the winner down */
   .scores {
     flex-wrap: nowrap;
-    gap: 20px;
+    gap: 16px;
     margin: 0 -16px 16px;
     padding: 0 16px;
     overflow-x: auto;
     white-space: nowrap;
+    scrollbar-width: none;
+  }
+
+  /* three games and the start of a fourth, whatever the width: the cut one says there is more */
+  .scores li {
+    flex: 0 0 calc((100vw - 16px) / 3.5 - 16px);
   }
 
   .scores a {
-    padding: 12px 0;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 0;
+  }
+
+  .scores li:has(+ li) {
+    border-right: 1px solid var(--line);
   }
 
   .game-split {

@@ -1,11 +1,11 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { signed } from "@/lib/format";
 import { pageMeta } from "@/lib/meta";
 import { type Scorecard, cardShare } from "@/lib/scorecard";
 import { lineVerdict } from "@/lib/verdict";
-import { Face } from "./Face";
+import { TeamLogo } from "./Face";
 import { GlueLine } from "./GlueLine";
+import { Hero } from "./Hero";
 import { Ledger } from "./Ledger";
 import { Page } from "./Page";
 import { ShareButton } from "./ShareButton";
@@ -16,22 +16,24 @@ export function ScorecardView({ card }: { card: Scorecard }) {
   return (
     <Page id={`card-${scope.path}-${line.id}`}>
       <article className="card lead-card scorecard">
-        <p className="meta">{card.title}</p>
-        <header className="lead-head">
-          <div className="scorecard-who">
-            <Face id={line.id} name={line.name} size={72} eager />
-            <div>
-              <h1 className="lead-name">
-                <Link href={`/player/${line.id}`}>{line.name}</Link>
-              </h1>
-              <p className="lead-context">{card.detail}</p>
-            </div>
-          </div>
-          <p className="lead-score">
-            <span className="meta">GLUE</span>
-            <span className={`figure ${line.glue < 0 ? "down" : ""}`}>{signed(line.glue)}</span>
-          </p>
-        </header>
+        <Hero
+          id={line.id}
+          name={line.name}
+          team={line.team}
+          kicker={`GLUE · ${card.kicker}`}
+          glue={line.glue}
+          heading={(name) => (
+            <h1 className="hero-name">
+              <Link href={`/player/${line.id}`}>
+                <mark>{name}</mark>
+              </Link>
+            </h1>
+          )}
+        />
+        <p className="lead-context with-logo">
+          <TeamLogo code={line.team} size={20} eager />
+          <span>{card.detail}</span>
+        </p>
         <p className="verdict">
           {card.place}. {lineVerdict(line)}
         </p>

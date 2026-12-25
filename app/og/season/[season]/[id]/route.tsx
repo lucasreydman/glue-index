@@ -18,5 +18,5 @@ export async function GET(_: Request, { params }: Props) {
   const found = await seasonCard(season, id);
   if (!found) notFound();
   const { line, kicker, place } = found;
-  return card({ kicker, name: line.name, score: line.glue, rows: lineRows(line), foot: `${place} by GLUE` });
+  return card({ id: line.id, kicker, name: line.name, score: line.glue, rows: lineRows(line), foot: `${place} by GLUE` });
 }

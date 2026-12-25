@@ -1,13 +1,12 @@
 import Link from "next/link";
 import { getIndex, getNight } from "@/lib/data";
-import { count, dateRange, easternTime, longDate } from "@/lib/format";
+import { count, dateRange, easternDate, easternTime, longDate } from "@/lib/format";
 import { Board } from "./Board";
 import { TeamLogo } from "./Face";
 import { GlueLine } from "./GlueLine";
 import { OffNightForm } from "./OffNightForm";
 import { Page } from "./Page";
 import { DateNav } from "./Pickers";
-import { Updated } from "./Updated";
 import { Verdict } from "./Verdict";
 
 export async function NightView({ date, home = false }: { date: string; home?: boolean }) {
@@ -37,10 +36,11 @@ export async function NightView({ date, home = false }: { date: string; home?: b
               {missing > 0 && " in"}
             </span>{" "}
             · <span className="nowrap">{players.length} players at 15+ minutes</span>
-            {home && (
+            {/* A new night can be live before the season totals are pulled again: say nothing until they are. */}
+            {home && easternDate(index.updatedAt) > date && (
               <>
                 {" "}
-                · <Updated latest={date} at={easternTime(index.updatedAt)} />
+                · <span className="nowrap">updated {easternTime(index.updatedAt)}</span>
               </>
             )}
           </p>
@@ -65,8 +65,6 @@ export async function NightView({ date, home = false }: { date: string; home?: b
         ))}
       </ul>
 
-      {home && <OffNightForm latest={date} empty={games.length === 0} />}
-
       <div id="slate">
         <Board
           id={`night-${date}`}
@@ -74,6 +72,7 @@ export async function NightView({ date, home = false }: { date: string; home?: b
           kind="night"
           runnersTitle="Next nine"
           tableTitle="Full slate"
+          between={home && <OffNightForm latest={date} empty={games.length === 0} />}
           verdict={night.verdict && <Verdict text={night.verdict.text} />}
         />
       </div>

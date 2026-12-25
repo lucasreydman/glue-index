@@ -53,6 +53,10 @@ export function monthLabel(yearMonth: string): string {
 }
 
 /** A timestamp in the league's own time: "Dec 24, 11:33 AM ET". */
+/** The date in New York at a moment, as YYYY-MM-DD. */
+export const easternDate = (at: string | Date) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date(at));
+
 export function easternTime(iso: string): string {
   const text = new Date(iso).toLocaleString("en-US", {
     month: "short",

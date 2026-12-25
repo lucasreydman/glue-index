@@ -2,10 +2,17 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import type { FormBoard } from "@/lib/form";
+import { easternDate } from "@/lib/format";
 import { FormBlock } from "./FormBlock";
-import { yesterday } from "./Updated";
 
 const never = () => () => {};
+
+/** The date in New York the day before now, as YYYY-MM-DD. */
+function yesterday(): string {
+  const today = new Date(`${easternDate(new Date())}T00:00:00Z`);
+  today.setUTCDate(today.getUTCDate() - 1);
+  return today.toISOString().slice(0, 10);
+}
 
 /**
  * On a morning after no games, the home page also shows who has been good lately. Only the
