@@ -31,6 +31,7 @@ import { addNightVerdicts, addPlayerVerdicts, scoreScale } from "./lib/verdicts.
 import { buildForm } from "./lib/form.ts";
 import { addSimilar } from "./lib/similar.ts";
 import { buildEvidence } from "./lib/evidence.ts";
+import { loadSchedule } from "./lib/schedule.ts";
 import { writeTeams } from "./lib/teams.ts";
 import type { Award } from "./lib/evidence.ts";
 import { finderPlayers } from "./lib/finder.ts";
@@ -387,6 +388,7 @@ for (const f of files.values()) await writeJson(path.join(SITE, "players", `${f.
 
 await writeTeams(SITE, boards[0], nights);
 
+await writeJson(path.join(SITE, "schedule.json"), await loadSchedule());
 
 // Every /night/DATE/x and /season/S/x that exists, for proxy.ts.
 await writeJson(path.join(SITE, "scored.json"), Object.fromEntries([

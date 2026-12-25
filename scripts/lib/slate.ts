@@ -1,5 +1,6 @@
 // The night's full slate from ESPN's scoreboard: a second opinion on which games were played, because
 // pbpstats sometimes lists a game a day late or not at all. Best effort, null means "do not know".
+import type { ScheduledGame } from "../../lib/types.ts";
 import type { Matchup } from "./pbp.ts";
 
 const URL = "https://site.api.espn.com/apis/site/v2/sports/basketball/nba/scoreboard";
@@ -16,19 +17,21 @@ const OFF = new Set(["STATUS_POSTPONED", "STATUS_CANCELED", "STATUS_FORFEIT", "S
 export type Slate = { final: Matchup[]; pending: Matchup[] };
 
 type EspnEvent = {
+  date?: string;
   season?: { type?: number };
   status?: { type?: { name?: string; state?: string } };
   competitions?: {
+    timeValid?: boolean;
     notes?: { headline?: string }[];
     competitors?: { homeAway?: string; team?: { abbreviation?: string } }[];
   }[];
 };
 export type EspnDay = { events?: EspnEvent[]; leagues?: { calendarIsWhitelist?: boolean; calendar?: unknown[] }[] };
 
-/** Regular season games of one scoreboard. Throws on anything it does not recognise. */
-export function parseSlate(day: EspnDay, date: string): Slate {
+/** Regular season games of one scoreboard that are on. Throws on anything it does not recognise. */
+function parseGames(day: EspnDay, date: string) {
   if (!Array.isArray(day.events)) throw new Error("no events list");
-  const slate: Slate = { final: [], pending: [] };
+  const games: { matchup: Matchup; final: boolean; tip?: string }[] = [];
   for (const event of day.events) {
     if (typeof event.season?.type !== "number") throw new Error("event without a season type");
     if (event.season.type !== 2) continue;
@@ -44,23 +47,41 @@ export function parseSlate(day: EspnDay, date: string): Slate {
     if (known === 0) continue; // All-Star sides
     if (known === 1) throw new Error(`unknown team in ${matchup.away} at ${matchup.home}`);
     const { name = "", state } = event.status?.type ?? {};
-    if (name === "STATUS_FINAL") slate.final.push(matchup);
-    else if (OFF.has(name)) continue;
-    else if (state === "pre" || state === "in") slate.pending.push(matchup);
-    else throw new Error(`unknown status ${name}`);
+    const final = name === "STATUS_FINAL";
+    if (OFF.has(name)) continue;
+    if (!final && state !== "pre" && state !== "in") throw new Error(`unknown status ${name}`);
+    games.push({ matchup, final, tip: game?.timeValid ? event.date : undefined });
   }
   // The calendar names every day with games, so an empty answer for one of them is a fault, not a day off.
   const league = day.leagues?.[0];
   const isGameDay = league?.calendarIsWhitelist && league.calendar?.some((d) => String(d).startsWith(date));
   if (day.events.length === 0 && isGameDay) throw new Error("no events on a listed game day");
-  return slate;
+  return games;
 }
+
+export function parseSlate(day: EspnDay, date: string): Slate {
+  const games = parseGames(day, date);
+  const pick = (final: boolean) => games.filter((g) => g.final === final).map((g) => g.matchup);
+  return { final: pick(true), pending: pick(false) };
+}
+
+/** The same games with their tip times, in order. */
+export const parseSchedule = (day: EspnDay, date: string): ScheduledGame[] =>
+  parseGames(day, date)
+    .map(({ matchup, tip }) => ({ date, ...matchup, ...(tip && { tip: new Date(tip).toISOString() }) }))
+    .sort((a, b) => (a.tip ?? "9").localeCompare(b.tip ?? "9") || a.home.localeCompare(b.home));
+
+async function fetchDay(date: string): Promise<EspnDay> {
+  const res = await fetch(`${URL}?dates=${date.replaceAll("-", "")}`, { signal: AbortSignal.timeout(20_000) });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return (await res.json()) as EspnDay;
+}
+
+export const fetchScheduled = async (date: string) => parseSchedule(await fetchDay(date), date);
 
 export async function fetchSlate(date: string): Promise<Slate | null> {
   try {
-    const res = await fetch(`${URL}?dates=${date.replaceAll("-", "")}`, { signal: AbortSignal.timeout(20_000) });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return parseSlate((await res.json()) as EspnDay, date);
+    return parseSlate(await fetchDay(date), date);
   } catch (err) {
     console.warn(`ESPN slate for ${date}: ${err}, using pbpstats alone`);
     return null;

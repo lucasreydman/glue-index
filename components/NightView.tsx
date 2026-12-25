@@ -7,11 +7,13 @@ import { GlueLine } from "./GlueLine";
 import { HomeKicker, OffNightForm } from "./OffNightForm";
 import { Page } from "./Page";
 import { DateNav } from "./Pickers";
+import { Tonight } from "./Tonight";
 import { Verdict } from "./Verdict";
 
 export async function NightView({ date, home = false }: { date: string; home?: boolean }) {
   const [night, index] = await Promise.all([getNight(date), getIndex()]);
   const newest = home && (await getSeason(index.seasons[0]));
+  const form = home && (await getForm());
   const over = newest && newest.season === night.season && !newest.inProgress;
   const year = date.slice(0, 4);
   const { games, players, baseline } = night;
@@ -74,7 +76,14 @@ export async function NightView({ date, home = false }: { date: string; home?: b
           kind="night"
           runnersTitle="Next nine"
           tableTitle="Full slate"
-          between={home && (await getForm()) && <OffNightForm latest={date} empty={games.length === 0} />}
+          between={
+            home && (
+              <>
+                <Tonight />
+                {form && <OffNightForm latest={date} empty={games.length === 0} />}
+              </>
+            )
+          }
           verdict={night.verdict && <Verdict text={night.verdict.text} />}
         />
       </div>

@@ -6,6 +6,7 @@ import os from "node:os";
 import path from "node:path";
 import { after, beforeEach, test } from "node:test";
 import type { Matchup, RawGame, RawNight, RawSeason } from "./lib/pbp.ts";
+import type { ScheduledGame } from "../lib/types.ts";
 import type { Slate } from "./lib/slate.ts";
 
 // Set before the pipeline loads, so nothing here can touch data/raw.
@@ -15,7 +16,7 @@ const { nightly } = await import("./lib/nightly.ts");
 const { syncNights } = await import("./lib/sync.ts");
 const { nightPath, seasonPath, toPlayer, writeJson } = await import("./lib/pbp.ts");
 const { retryDelay, eastern } = await import("./lib/clock.ts");
-const { parseSlate } = await import("./lib/slate.ts");
+const { parseSchedule, parseSlate } = await import("./lib/slate.ts");
 const { FIELDS, withComponents } = await import("./lib/fields.ts");
 
 const SEASON = "2026-27";
@@ -57,6 +58,7 @@ let world: {
   slate: (date: string) => Slate | null;
   dropField?: string;
   totalsFail: boolean;
+  upcoming: (date: string) => ScheduledGame[];
   onSleep: (count: number) => void;
 };
 let calls: { schedule: number; night: string[]; season: number; salaries: number; sleeps: number[]; published: string[][] };
@@ -109,6 +111,7 @@ const job = {
     calls.salaries++;
     await writeJson(path.join(RAW, "salaries", `${SEASON}.json`), { fetchedAt: world.now.toISOString(), players: [] });
   },
+  upcoming: async (date: string) => world.upcoming(date),
   publish: (message: string) => {
     const now = files().join("\n");
     if (now !== snapshot) calls.published.push([message, ...files().map((f) => f.split(":")[0])]);
@@ -130,6 +133,7 @@ beforeEach(async () => {
     noRows: new Set(),
     slate: (date) => ({ final: played(date), pending: [] }),
     totalsFail: false,
+    upcoming: () => [],
     onSleep: () => {},
   };
   resetCalls();
@@ -293,6 +297,48 @@ test("totals and salaries refresh weekly when nothing is played", async () => {
   assert.deepEqual([calls.season, calls.salaries], [1, 1]);
 });
 
+const SCHEDULE = path.join(RAW, "schedule.json");
+const tipOff = (date: string): ScheduledGame[] => [{ date, home: "BOS", away: "MIA", tip: `${date}T23:30:00.000Z` }];
+const scheduled = () => (JSON.parse(readFileSync(SCHEDULE, "utf8")) as ScheduledGame[]).map((g) => g.date);
+
+test("the schedule comes with a new night, and alone only when today or tomorrow changed", async () => {
+  world.upcoming = tipOff;
+  await nightly(job);
+  assert.deepEqual(scheduled(), ["2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27"]);
+  assert.equal(calls.published.length, 2, "in the same commit as the totals");
+
+  world.slate = () => ({ final: [], pending: [] });
+  for (const [now, commits, why] of [
+    ["2026-12-24T18:00:00Z", 0, "an hour on, nothing is different"],
+    ["2026-12-25T18:00:00Z", 0, "a quiet day is covered by the file"],
+    ["2026-12-27T18:00:00Z", 1, "tomorrow is not in the file yet"],
+    ["2026-12-27T19:00:00Z", 0, "and now it is"],
+  ] as const) {
+    resetCalls();
+    world.now = new Date(now);
+    await nightly(job);
+    assert.equal(calls.published.length, commits, why);
+  }
+  world.upcoming = (date) => (date === "2026-12-28" ? [] : tipOff(date));
+  await nightly(job);
+  assert.equal(calls.published.length, 1, "tomorrow's game was called off");
+  assert.ok(!scheduled().includes("2026-12-28"));
+});
+
+test("a schedule that cannot be fetched holds nothing up and keeps the days on file", async () => {
+  world.upcoming = tipOff;
+  await nightly(job);
+  world.now = new Date("2026-12-25T09:00:00Z");
+  world.slate = () => ({ final: [], pending: [] });
+  world.upcoming = () => {
+    throw new Error("HTTP 503");
+  };
+  const before = files();
+  assert.deepEqual(await nightly(job, { wait: true }), []);
+  assert.deepEqual(files(), before);
+  assert.equal(calls.sleeps.length, 0);
+});
+
 test("the retry window is midnight to 9:30am Eastern on both sides of a clock change", async () => {
   const minutes = (iso: string) => {
     const ms = retryDelay(new Date(iso));
@@ -348,6 +394,20 @@ test("the ESPN slate: codes, the Cup final, postponed games and surprises", () =
   assert.deepEqual(parse(event("NY", "SA", "STATUS_POSTPONED")), none);
   assert.deepEqual(parse(event("NY", "SA", "STATUS_FINAL", "post", "", 1)), none);
   assert.throws(() => parse(event("NYX", "SA")), /unknown team/);
+  const at = (e: ReturnType<typeof event>, date: string, timeValid = true) => ({
+    ...e, date, competitions: [{ ...e.competitions[0], timeValid }],
+  });
+  const events = [
+    at(event("NY", "SA", "STATUS_SCHEDULED", "pre"), "2026-12-24T05:00Z", false),
+    at(event("WSH", "GS", "STATUS_SCHEDULED", "pre"), "2026-12-24T01:00Z"),
+    at(event("BOS", "MIA"), "2026-12-24T00:30Z"),
+    at(event("CHI", "ATL", "STATUS_POSTPONED"), "2026-12-24T00:30Z"),
+  ];
+  assert.deepEqual(parseSchedule({ events }, LAST), [
+    { date: LAST, home: "BOS", away: "MIA", tip: "2026-12-24T00:30:00.000Z" },
+    { date: LAST, home: "WAS", away: "GSW", tip: "2026-12-24T01:00:00.000Z" },
+    { date: LAST, home: "NYK", away: "SAS" },
+  ], "in order of tip-off, and no time while it is not set");
   const leagues = [{ calendarIsWhitelist: true, calendar: [`${LAST}T08:00Z`] }];
   assert.throws(() => parseSlate({ events: [], leagues }, LAST), /listed game day/);
 });

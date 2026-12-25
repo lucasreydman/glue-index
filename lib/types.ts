@@ -2,6 +2,9 @@
 
 export type Game = { id: string; home: string; away: string; homePts: number; awayPts: number };
 
+/** A game to come, on its Eastern date. `tip` is absent while the time is not set. */
+export type ScheduledGame = { date: string; home: string; away: string; tip?: string };
+
 export type Line = {
   rank: number;
   id: string;

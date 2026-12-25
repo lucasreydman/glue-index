@@ -7,12 +7,14 @@
 //        --force                                  pull every night again (one slow request per date)
 //   node scripts/fetch.ts seasons 2005-06 2026-27 season totals for a range of seasons
 //   node scripts/fetch.ts salaries                current contracts (best-effort)
+//   node scripts/fetch.ts schedule                games of the next few days (best-effort)
 import { eastern } from "./lib/clock.ts";
 import { nightly } from "./lib/nightly.ts";
 import { fetchSchedule, fetchTotals, seasonForDate, sleep, writeJson } from "./lib/pbp.ts";
 import { publish } from "./lib/publish.ts";
 import { fetchSalaries, salaryPath } from "./lib/salaries.ts";
-import { fetchSlate } from "./lib/slate.ts";
+import { syncSchedule } from "./lib/schedule.ts";
+import { fetchScheduled, fetchSlate } from "./lib/slate.ts";
 import { syncNights, syncTotals } from "./lib/sync.ts";
 import type { Sources } from "./lib/sync.ts";
 
@@ -48,7 +50,7 @@ let problems: string[] = [];
 if (command === "nightly") {
   // Publishing resets a conflicting checkout, which is fine on a runner and not on anyone's laptop.
   if (flag("publish") && !process.env.GITHUB_ACTIONS) throw new Error("--publish is for the workflow only");
-  const job = { ...sources, salaries: pullSalaries, publish: flag("publish") ? publish : () => {} };
+  const job = { ...sources, salaries: pullSalaries, upcoming: fetchScheduled, publish: flag("publish") ? publish : () => {} };
   problems = await nightly(job, { wait: flag("wait") });
 } else if (command === "sync") {
   const season = a ?? seasonForDate(eastern(new Date()).date);
@@ -58,13 +60,15 @@ if (command === "nightly") {
   if (result.written.length > 0) await syncTotals(season, sources);
 } else if (command === "salaries") {
   await pullSalaries();
+} else if (command === "schedule") {
+  await syncSchedule(fetchScheduled, eastern(new Date()).date, true);
 } else if (command === "seasons" && a) {
   for (const season of seasonRange(a, b ?? a)) {
     await syncTotals(season, sources);
     await sleep(PAUSE_MS);
   }
 } else {
-  console.error("usage: fetch.ts nightly [--wait] [--publish] | sync [season] [--force] | seasons <from> [to] | salaries");
+  console.error("usage: fetch.ts nightly [--wait] [--publish] | sync [season] [--force] | seasons <from> [to] | salaries | schedule");
   process.exit(1);
 }
 

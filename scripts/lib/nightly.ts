@@ -3,13 +3,17 @@
 import { eastern, retryDelay } from "./clock.ts";
 import { existsSync, listJson, RAW, readJson, seasonForDate } from "./pbp.ts";
 import { isStale, syncNights, syncTotals, totalsDue } from "./sync.ts";
+import { syncSchedule } from "./schedule.ts";
 import type { Sources } from "./sync.ts";
+import type { ScheduledGame } from "../../lib/types.ts";
 import type { RawSalaries } from "./salaries.ts";
 import path from "node:path";
 
 export type Job = Sources & {
   /** Pulls and stores the contracts. */
   salaries: () => Promise<void>;
+  /** The games on one date that is still to come. */
+  upcoming: (date: string) => Promise<ScheduledGame[]>;
   publish: (message: string) => void;
 };
 
@@ -51,7 +55,9 @@ export async function nightly(job: Job, { wait = false } = {}): Promise<string[]
       // Never a problem worth failing for: the last good file stays in place.
       await job.salaries().catch((err) => console.warn(`salaries: skipped, ${err}`));
     }
-    await attempt("publish", () => job.publish(`data: season totals ${today}`));
+    // The same goes for the games to come. The night itself is already out.
+    await syncSchedule(job.upcoming, today, changed).catch((err) => console.warn(`schedule: skipped, ${err}`));
+    await attempt("publish", () => job.publish(`data: season totals and schedule ${today}`));
 
     for (const p of problems) console.warn(p);
     if (done && problems.length === 0) return [];

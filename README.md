@@ -32,6 +32,8 @@ pbpstats.com ──▶ scripts/fetch.ts ──▶ data/raw/        (committed)
 - **After a new night** the two before it are pulled again for stat corrections, and season totals and
   contracts are refreshed. Otherwise those two refresh once a week, which also keeps GitHub from switching
   the schedule off after 60 days without a commit.
+- **The games of the next few days**, for "Tonight's games" on the home page, are pulled last and saved along
+  with a new night, or alone when today's or tomorrow's changed. A failure there is only logged.
 - **Pushing** `data/raw` to main triggers a Vercel build, which scores everything again.
 - **A red run** means something went wrong: a source was down, a check failed or the push did not get
   through. A game that is merely late does not fail the run.
