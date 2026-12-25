@@ -1,4 +1,4 @@
-// Current contracts from Basketball Reference. One page, pulled at most once a day,
+// Current contracts from Basketball Reference. One page, pulled at most once a day by the nightly job,
 // and always best-effort: if the pull fails the previous file stays in place.
 import path from "node:path";
 import { nameKey } from "../../lib/names.ts";
@@ -19,6 +19,15 @@ export type RawContract = {
 export type RawSalaries = { season: string; fetchedAt: string; source: string; players: RawContract[] };
 
 export const salaryPath = (season: string) => path.join(RAW, "salaries", `${season}.json`);
+
+/** Players the contracts page lists under another first name than pbpstats does. */
+const ALIASES: Record<string, string> = { "ron holland": "ronald holland" };
+
+/** What a contract and a player are matched on. */
+export function contractKey(name: string): string {
+  const key = nameKey(name);
+  return ALIASES[key] ?? key;
+}
 
 const cell = (row: string, stat: string) =>
   row.match(new RegExp(`data-stat="${stat}"[^>]*>(.*?)</t[dh]>`, "s"))?.[1] ?? "";

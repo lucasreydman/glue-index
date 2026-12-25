@@ -31,6 +31,8 @@ export type Night = {
   date: string;
   season: string;
   games: Game[];
+  /** Games played or under way that night with no complete box score yet. Absent when the night is complete. */
+  missing?: { home: string; away: string }[];
   baseline: Baseline;
   players: Line[];
 };
@@ -38,6 +40,8 @@ export type Night = {
 export type SeasonBoard = {
   season: string;
   inProgress: boolean;
+  /** False while an in-progress season has too few games for its scores to mean much. */
+  settled: boolean;
   /** Last game date included, when nightly data exists for the season. */
   asOf: string | null;
   teamGames: number;

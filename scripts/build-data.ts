@@ -24,8 +24,8 @@ import type {
 } from "../lib/types.ts";
 import { RAW, ROOT, listDirs, listJson, readJson, writeJson } from "./lib/pbp.ts";
 import type { RawNight, RawPlayer, RawSeason } from "./lib/pbp.ts";
-import { nameKey } from "../lib/names.ts";
-import { salaryPath } from "./lib/salaries.ts";
+import { withComponents } from "./lib/fields.ts";
+import { contractKey, salaryPath } from "./lib/salaries.ts";
 import type { RawSalaries } from "./lib/salaries.ts";
 import { existsSync } from "node:fs";
 
@@ -35,8 +35,16 @@ const WEIGHTS = COMPONENTS.map((c) => c.weight);
 const OFD = COMPONENTS.findIndex((c) => c.key === "ofd");
 const LBFD = COMPONENTS.findIndex((c) => c.key === "lbfd");
 
+/**
+ * Replaying 2025-26 day by day, season scores correlate with the final ones at r = 0.37 after one game,
+ * 0.79 after 10 and 0.87 after 20. Before that the board is flagged as a small sample.
+ */
+const SETTLED_GAMES = 20;
+
 const round = (x: number, places: number) => Math.round(x * 10 ** places) / 10 ** places;
 
+/** A raw player with the component values worked out. */
+type Scored = RawPlayer & { v: number[] };
 type Dist = { mean: number[]; sd: number[] };
 
 /** Mean and sample standard deviation per component, from running sums. */
@@ -63,7 +71,7 @@ function score(v: number[], d: Dist): { glue: number; c: number[] } {
   return { glue: round(c.reduce((a, b) => a + b, 0), 2), c: c.map((x) => round(x, 3)) };
 }
 
-function toLines(players: RawPlayer[], d: Dist): Line[] {
+function toLines(players: Scored[], d: Dist): Line[] {
   const lines = players.map((p) => ({
     rank: 0,
     id: p.id,
@@ -91,42 +99,61 @@ for (const season of nightSeasonsAsc) {
   nightDates.set(season, dates);
 }
 
+/** Players' teams on the last night each of them appeared. Season totals keep a traded player's old team for a while. */
+async function latestTeams(season: string): Promise<Map<string, string>> {
+  const teams = new Map<string, string>();
+  for (const date of nightDates.get(season) ?? []) {
+    const night = await readJson<RawNight>(path.join(RAW, "nights", season, `${date}.json`));
+    for (const p of night.players) teams.set(p.id, p.team);
+  }
+  return teams;
+}
+
 const seasonFiles = await listJson(path.join(RAW, "seasons"));
 const boards: SeasonBoard[] = [];
 for (const file of seasonFiles) {
   const raw = await readJson<RawSeason>(path.join(RAW, "seasons", file));
   const teamGames = Math.min(SEASON_GAMES, Math.max(...raw.players.map((p) => p.gp)));
   const minMinutes = Math.round((SEASON_MIN_MINUTES * teamGames) / SEASON_GAMES);
-  const qualified = raw.players.filter((p) => p.sec / 60 >= minMinutes);
+  const qualified = withComponents(raw).filter((p) => p.sec / 60 >= minMinutes);
+  const isLatest = file === seasonFiles.at(-1);
+  const inProgress = isLatest && teamGames < SEASON_GAMES;
 
-  // Foul-drawn tracking only exists in later play-by-play. Skip seasons without it.
+  // Foul-drawn tracking only exists in later play-by-play. Skip past seasons without it.
+  // In the first week of a new season few players have drawn one yet, which is no reason to hide the board.
   const share = (i: number) => qualified.filter((p) => p.v[i] > 0).length / Math.max(1, qualified.length);
-  if (share(OFD) < 0.5 || share(LBFD) < 0.3) {
+  if (!inProgress && (share(OFD) < 0.5 || share(LBFD) < 0.3)) {
     console.log(`${raw.season}: skipped, fouls drawn not tracked (${round(share(OFD), 2)}, ${round(share(LBFD), 2)})`);
     continue;
   }
 
   const d = dist(qualified.map((p) => p.v));
   const dates = nightDates.get(raw.season) ?? [];
-  const asOf = dates.at(-1) ?? null;
-  const isLatest = file === seasonFiles.at(-1);
+  // Totals can be older than the last night, when their refresh failed.
+  const asOf = raw.through ?? dates.at(-1) ?? null;
   const lines = toLines(qualified, d);
+  if (inProgress) {
+    const teams = await latestTeams(raw.season);
+    for (const line of lines) line.team = teams.get(line.id) ?? line.team;
+  }
   let salariesAsOf: string | null = null;
   if (existsSync(salaryPath(raw.season))) {
     const salaries = await readJson<RawSalaries>(salaryPath(raw.season));
-    const byName = new Map(salaries.players.map((p) => [nameKey(p.name), p]));
+    const byName = new Map(salaries.players.map((p) => [contractKey(p.name), p]));
     salariesAsOf = salaries.fetchedAt.slice(0, 10);
-    let missing = 0;
+    const unmatched: string[] = [];
     for (const line of lines) {
-      const contract = byName.get(nameKey(line.name));
+      const contract = byName.get(contractKey(line.name));
       if (contract) Object.assign(line, { salary: contract.salary, aav: contract.aav });
-      else missing++;
+      else unmatched.push(line.name);
     }
-    console.log(`${raw.season}: ${lines.length - missing} of ${lines.length} qualified players matched to a contract`);
+    console.log(`${raw.season}: ${lines.length - unmatched.length} of ${lines.length} qualified players matched to a contract`);
+    if (unmatched.length) console.log(`  no contract for ${unmatched.join(", ")}`);
   }
   boards.push({
     season: raw.season,
-    inProgress: isLatest && teamGames < SEASON_GAMES,
+    inProgress,
+    settled: !inProgress || teamGames >= SETTLED_GAMES,
     asOf,
     teamGames,
     minMinutes,
@@ -142,10 +169,11 @@ console.log(`seasons scored: ${boards.length} (${boards.at(-1)?.season} to ${boa
 // ---------------------------------------------------------------- nights
 
 type PoolGame = { date: string; season: string; v: number[] };
-const rawNights: RawNight[] = [];
+const rawNights: (Omit<RawNight, "players"> & { players: Scored[] })[] = [];
 for (const season of nightSeasonsAsc) {
   for (const date of nightDates.get(season)!) {
-    rawNights.push(await readJson<RawNight>(path.join(RAW, "nights", season, `${date}.json`)));
+    const night = await readJson<RawNight>(path.join(RAW, "nights", season, `${date}.json`));
+    rawNights.push({ ...night, players: withComponents(night) });
   }
 }
 rawNights.sort((a, b) => a.date.localeCompare(b.date));
@@ -209,6 +237,7 @@ for (const raw of rawNights) {
     date: raw.date,
     season: raw.season,
     games: raw.games,
+    ...(raw.missing?.length && { missing: raw.missing }),
     baseline: {
       games: to - from,
       from: pool[from].date,
