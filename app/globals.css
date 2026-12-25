@@ -1451,7 +1451,7 @@ th[aria-sort] .sort {
   align-items: start;
 }
 
-.player-split .section-title {
+.player-split .card .section-title {
   margin-bottom: 16px;
 }
 
