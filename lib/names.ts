@@ -17,14 +17,15 @@ export function nameKey(name: string): string {
   return fold(name).replace(/\s+(jr|sr|ii|iii|iv|v)$/, "");
 }
 
-const TEAMS: Record<string, string> = {
+/** Words people use for each team, current and past codes. */
+export const TEAM_WORDS: Record<string, string> = {
   ATL: "atlanta hawks", BOS: "boston celtics", BKN: "brooklyn nets", CHA: "charlotte hornets bobcats",
   CHI: "chicago bulls", CLE: "cleveland cavaliers cavs", DAL: "dallas mavericks mavs", DEN: "denver nuggets",
   DET: "detroit pistons", GSW: "golden state warriors", HOU: "houston rockets", IND: "indiana pacers",
   LAC: "los angeles clippers", LAL: "los angeles lakers", MEM: "memphis grizzlies", MIA: "miami heat",
   MIL: "milwaukee bucks", MIN: "minnesota timberwolves wolves", NJN: "new jersey nets", NOH: "new orleans hornets",
   NOK: "new orleans oklahoma city hornets", NOP: "new orleans pelicans", NYK: "new york knicks",
-  OKC: "oklahoma city thunder", ORL: "orlando magic", PHI: "philadelphia 76ers sixers", PHX: "phoenix suns",
+  OKC: "oklahoma city thunder", ORL: "orlando magic", PHI: "philadelphia philly 76ers sixers", PHX: "phoenix suns",
   POR: "portland trail blazers", SAC: "sacramento kings", SAS: "san antonio spurs", SEA: "seattle supersonics sonics",
   TOR: "toronto raptors", UTA: "utah jazz", WAS: "washington wizards",
 };
@@ -35,5 +36,5 @@ export function matches(query: string, name: string, team = ""): boolean {
   if (!q || fold(name).includes(q)) return true;
   if (!team) return false;
   if (team.toLowerCase() === q) return true;
-  return q.length >= 3 && ` ${TEAMS[team] ?? ""}`.includes(` ${q}`);
+  return q.length >= 3 && ` ${TEAM_WORDS[team] ?? ""}`.includes(` ${q}`);
 }
