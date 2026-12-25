@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import { CompareWith } from "@/components/CompareWith";
 import { TeamLogo } from "@/components/Face";
 import { BestNights, GameLog } from "@/components/GameLog";
@@ -47,6 +48,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 const ORDER = [...CREDIT_INDEXES, ...DEBIT_INDEXES];
 const CHART_HEIGHT = 200;
+/** As many bars as app/globals.css fits across a phone. */
+const PHONE_SEASONS = 10;
 
 function SeasonChart({ seasons }: { seasons: PlayerSeason[] }) {
   const top = Math.max(0, ...seasons.map((s) => s.glue));
@@ -60,7 +63,7 @@ function SeasonChart({ seasons }: { seasons: PlayerSeason[] }) {
 
   return (
     <div className="chart-scroll">
-      <ol className="season-chart" style={{ gridTemplateColumns: `repeat(${seasons.length}, minmax(40px, 72px))` }}>
+      <ol className="season-chart" style={{ "--seasons": seasons.length } as CSSProperties}>
         {seasons.map((s) => {
           const size = Math.max(2, Math.round((Math.abs(s.glue) / span) * CHART_HEIGHT));
           const kind = `${s.glue < 0 ? "bar-down" : "bar-up"}${s.inProgress ? " bar-open" : ""}`;
@@ -168,6 +171,7 @@ export default async function PlayerPage({ params }: Props) {
                     {count(careers.length)}
                   </p>
                 )}
+                {seasons.length > PHONE_SEASONS && <p className="meta only-phone">Swipe for earlier seasons</p>}
                 <SeasonChart seasons={seasons} />
               </div>
               <CompareWith id={id} season={featured.season} similar={player.similar ?? []} />

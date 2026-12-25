@@ -1566,6 +1566,7 @@ th[aria-sort] .sort {
 
 .season-chart {
   display: grid;
+  grid-template-columns: repeat(var(--seasons), minmax(40px, 72px));
   gap: 8px;
   justify-content: start;
   min-width: min-content;
@@ -3498,6 +3499,24 @@ html:has(.finder[open]) {
 }
 
 @media (max-width: 720px) {
+  /* ten whole bars across. A shorter career gets wider ones, a longer one scrolls */
+  .chart-card {
+    container-type: inline-size;
+  }
+
+  .season-chart {
+    gap: 4px;
+    grid-template-columns: repeat(
+      var(--seasons),
+      max((100cqw - 36px) / 10, min(72px, (100cqw - (var(--seasons) - 1) * 4px) / var(--seasons)))
+    );
+  }
+
+  .season-chart .num {
+    font-family: var(--font-display), sans-serif;
+    font-size: 14px;
+  }
+
   /* season, team, games, GLUE and rank: the season's link opens the rest of his line */
   .board-seasons .board-groups,
   .board-seasons :is(th, td):is(:nth-child(4), :nth-child(n + 7)) {
