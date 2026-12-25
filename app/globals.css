@@ -1280,6 +1280,49 @@ th[aria-sort] .sort {
   width: 120px;
 }
 
+/* A list that is shorter on a phone, where the rest of it is behind a button. */
+.board .board-gap > td {
+  padding: 0;
+}
+
+.board-gap .show-more {
+  border-top: 0;
+}
+
+@media (min-width: 721px) {
+  .only-phone {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .only-wide,
+  .lead .runners,
+  .table-fold:has(.board-gap) .more-rows {
+    display: none;
+  }
+
+  /* one list, straight under the leader */
+  .board-view {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .board-view > .lead {
+    margin-bottom: 0;
+  }
+
+  .board-view > .board-section {
+    order: 1;
+    margin-top: 32px;
+  }
+
+  .board-view > :is(.form, .off-night) {
+    order: 2;
+    margin: 48px 0 0;
+  }
+}
+
 /* A row that opens: the score is the button, and the ledger is a row of its own below. */
 .chip {
   margin-right: auto;

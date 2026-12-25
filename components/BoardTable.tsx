@@ -16,7 +16,7 @@ import { LinkWatch, type RowLink, openedHere, useRowJump, writeLink } from "./ro
 import { ShareButton } from "./ShareButton";
 import { TeamLink } from "./TeamLink";
 import { usePhone } from "./usePhone";
-import { MoreRows, SearchBox, SortHeader, sortRows, useTable } from "./useTable";
+import { MoreRows, SearchBox, SortHeader, STEP, sortRows, useTable } from "./useTable";
 
 /** A line without its contributions: the browser works those out from the counts. */
 export type BoardRow = Omit<Line, "c" | "opp" | "home" | "salary" | "aav"> & {
@@ -41,6 +41,9 @@ type Props = {
 const ORDER = [...CREDIT_INDEXES, ...DEBIT_INDEXES];
 /** Rank, player and GLUE, then the column sorted by when that is another one. */
 const PHONE_COLUMNS = 3;
+/** What a phone shows of the board as it stands: the first ten, a button, and the last three. */
+const HEAD = 10;
+const TAIL = 3;
 
 export function BoardTable({ id, rows, kind, title, mean, sd, games, scope }: Props) {
   const { query, setQuery, sort, setSort, limit, showMore, showAtLeast, link, setLink } = useTable<SortKey>(id, {
@@ -70,6 +73,18 @@ export function BoardTable({ id, rows, kind, title, mean, sd, games, scope }: Pr
   };
   const visible = list(query, shown);
 
+  // The leader has the card above, so on a phone the untouched board starts at the second row.
+  const untouched = !query && !shown && sort.key === "glue" && sort.desc;
+  const short = untouched && limit <= STEP && visible.length > HEAD + TAIL;
+  const tail = visible.length - TAIL;
+  const drawn = visible.flatMap((r, i) => {
+    const late = short && i >= HEAD && i < tail;
+    if (i >= limit) return short && i >= tail ? [{ r, only: "only-phone" }] : [];
+    return [{ r, only: late || (untouched && i === 0) ? "only-wide" : undefined }];
+  });
+  /** Puts the row at this place on the page, past the button if it is under it. */
+  const uncover = (at: number) => showAtLeast(at < HEAD ? at + 1 : Math.max(at, STEP) + 1);
+
   /** Opens a player's row wherever it is: past the loaded rows, or outside the filters. */
   const reveal = (p: string, game: string | null, jump: boolean) => {
     let at = list(query, games.find((g) => g.home === game)).findIndex((r) => r.id === p);
@@ -78,7 +93,7 @@ export function BoardTable({ id, rows, kind, title, mean, sd, games, scope }: Pr
       game = null;
       at = list("").findIndex((r) => r.id === p);
     }
-    showAtLeast(at + 1);
+    uncover(at);
     // Before the state changes, so the entry left behind remembers the table as it was.
     writeLink({ p, game }, jump && !link.p);
     setLink({ p, game });
@@ -143,10 +158,10 @@ export function BoardTable({ id, rows, kind, title, mean, sd, games, scope }: Pr
   const pct = (x: number) => `${Math.min(100, (Math.abs(x) / scale) * 100)}%`;
   const columns = phone ? PHONE_COLUMNS + (byColumn ? 1 : 0) : ORDER.length + (kind === "season" ? 7 : 6);
 
-  const detail = (r: BoardRow) => {
+  const detail = (r: BoardRow, only?: string) => {
     const game = gameOf(r.team);
     return (
-      <tr className="detail">
+      <tr className={`detail ${only ?? ""}`}>
         <td colSpan={columns} id={`ledger-${r.id}`}>
           <div className="detail-body">
             <p className="detail-context">
@@ -180,7 +195,7 @@ export function BoardTable({ id, rows, kind, title, mean, sd, games, scope }: Pr
             className="chip"
             onClick={() => {
               // The open row can be further down the full table than it was in one game.
-              showAtLeast(list(query).findIndex((r) => r.id === link.p) + 1);
+              uncover(list(query).findIndex((r) => r.id === link.p));
               setLink({ ...link, game: null });
               writeLink({ game: null });
             }}
@@ -256,12 +271,22 @@ export function BoardTable({ id, rows, kind, title, mean, sd, games, scope }: Pr
             </tr>
           </thead>
           <tbody>
-            {visible.slice(0, limit).map((r) => {
+            {drawn.map(({ r, only }, i) => {
               const open = r.id === link.p;
               const { up, down } = parts.get(r.id)!;
               return (
                 <Fragment key={r.id}>
+                  {short && i === Math.min(tail, limit) && (
+                    <tr className="only-phone board-gap">
+                      <td colSpan={columns}>
+                        <button type="button" className="show-more" onClick={showMore}>
+                          Show all {visible.length}
+                        </button>
+                      </td>
+                    </tr>
+                  )}
                   <tr
+                    className={only}
                     ref={open ? openRow : undefined}
                     data-open={open || undefined}
                     onClick={(e) => {
@@ -315,7 +340,7 @@ export function BoardTable({ id, rows, kind, title, mean, sd, games, scope }: Pr
                       </td>
                     ))}
                   </tr>
-                  {open && detail(r)}
+                  {open && detail(r, only)}
                 </Fragment>
               );
             })}

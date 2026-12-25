@@ -27,7 +27,10 @@ async function source(id: string, kind: Props["kind"]) {
   return { mean, sd, games: [], players, scope: scopeOf.season(key, players.length, inProgress) };
 }
 
-/** A leaderboard: the leader's ledger, the next nine, then every qualified player. */
+/**
+ * A leaderboard: the leader's ledger, the next nine, then every qualified player. On a phone the
+ * next nine are the first rows of the table, which the rest of it opens under.
+ */
 export async function Board({ id, lines, kind, runnersTitle, tableTitle, between, verdict }: Props) {
   const { mean, sd, games, players, scope } = await source(id, kind);
   // Stars are ranked among themselves here, but a shared link opens the full board.
@@ -50,7 +53,7 @@ export async function Board({ id, lines, kind, runnersTitle, tableTitle, between
     ast: l.ast,
   }));
   return (
-    <>
+    <div className="board-view">
       <Lead lines={ranked} kind={kind} runnersTitle={runnersTitle} scope={scope} verdict={verdict} />
       {between}
       <BoardTable
@@ -63,6 +66,6 @@ export async function Board({ id, lines, kind, runnersTitle, tableTitle, between
         games={games.map((g) => ({ id: g.id, home: g.home, away: g.away }))}
         scope={scope}
       />
-    </>
+    </div>
   );
 }
