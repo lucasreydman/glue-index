@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSyncExternalStore } from "react";
-import { easternDate, signed } from "@/lib/format";
+import { LATE, gameDay, signed } from "@/lib/format";
 import { teamFor } from "@/lib/teams";
 import { Face, TeamLogo } from "./Face";
 
@@ -16,7 +16,7 @@ const CLOCK = { hour: "numeric", minute: "2-digit", timeZoneName: "short" } as c
  * Only the reader's clock knows which day it is and what time that is for him. This does what the
  * component does below, but while the page is still being read in, so nothing moves afterwards.
  */
-const SCRIPT = `{const at=document.currentScript.parentNode,day=new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York"}).format(new Date());
+const SCRIPT = `{const at=document.currentScript.parentNode,day=new Intl.DateTimeFormat("en-CA",{timeZone:"America/New_York"}).format(new Date(Date.now()-${LATE}));
 for(const s of at.querySelectorAll("[data-day]"))s.hidden=s.dataset.day!==day;
 for(const t of at.querySelectorAll("time"))t.textContent=new Date(t.dateTime).toLocaleTimeString("en-US",${JSON.stringify(CLOCK)})}`;
 
@@ -38,7 +38,7 @@ function Leader({ code, best }: Side) {
 
 /** Holds a few days of games and shows the reader's. A day without games shows nothing. */
 export function TonightList({ days }: { days: Day[] }) {
-  const today = useSyncExternalStore(never, () => easternDate(new Date()), () => null);
+  const today = useSyncExternalStore(never, () => gameDay(new Date()), () => null);
   const timeZone = today ? undefined : "America/New_York";
   return (
     <div className="tonight-days">

@@ -1,5 +1,5 @@
 import { getIndex, getSchedule, getTeams } from "@/lib/data";
-import { easternDate } from "@/lib/format";
+import { gameDay } from "@/lib/format";
 import { TonightList, type Day } from "./TonightList";
 
 /** Before 5pm in New York it is not a night yet. */
@@ -16,7 +16,7 @@ export async function Tonight() {
     const best = leaders.get(code);
     return { code, best: best ? { id: best.id, name: best.name, glue: best.glue } : null };
   };
-  const dates = [...new Set(schedule.map((g) => g.date))].filter((d) => d >= easternDate(generatedAt));
+  const dates = [...new Set(schedule.map((g) => g.date))].filter((d) => d >= gameDay(generatedAt));
   if (dates.length === 0) return null;
 
   const days = dates.map((date): Day => {
