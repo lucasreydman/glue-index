@@ -13,6 +13,7 @@ import { Ledger } from "./Ledger";
 import { PlayerLink } from "./PlayerLink";
 import { LinkWatch, type RowLink, openedHere, useRowJump, writeLink } from "./rowLink";
 import { ShareButton } from "./ShareButton";
+import { TeamLink } from "./TeamLink";
 import { usePhone } from "./usePhone";
 import { MoreRows, SearchBox, SortHeader, sortRows, useTable } from "./useTable";
 
@@ -187,6 +188,12 @@ export function BoardTable({ id, rows, kind, title, mean, sd, games, scope }: Pr
             {shown.away} at {shown.home}
             <X size={16} strokeWidth={1.5} aria-hidden="true" />
           </button>
+        )}
+        {shown && (
+          <span className="chip-teams">
+            <TeamLink code={shown.away} logoOnly />
+            <TeamLink code={shown.home} logoOnly />
+          </span>
         )}
         <label className="select sort-select">
           <span>Sort by</span>

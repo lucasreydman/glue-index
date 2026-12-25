@@ -29,6 +29,7 @@ import { withComponents } from "./lib/fields.ts";
 import { contractKey, salaryPath } from "./lib/salaries.ts";
 import { addNightVerdicts, addPlayerVerdicts, scoreScale } from "./lib/verdicts.ts";
 import { buildEvidence } from "./lib/evidence.ts";
+import { writeTeams } from "./lib/teams.ts";
 import type { Award } from "./lib/evidence.ts";
 import { addRankRanges } from "./lib/settled.ts";
 import type { RawSalaries } from "./lib/salaries.ts";
@@ -375,5 +376,7 @@ for (const n of nights) {
 }
 if (nights.length) await writeJson(path.join(PUBLIC, "latest.json"), nights.at(-1));
 for (const f of files.values()) await writeJson(path.join(SITE, "players", `${f.id}.json`), f);
+
+await writeTeams(SITE, boards[0], nights);
 
 console.log(`players: ${files.size}, careers: ${careers.length}, latest night: ${index.latest}`);

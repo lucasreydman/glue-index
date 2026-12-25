@@ -7,6 +7,7 @@ import { Ledger } from "@/components/Ledger";
 import { Page } from "@/components/Page";
 import { RankBar } from "@/components/RankBar";
 import { Strip, stripScale } from "@/components/Strip";
+import { TeamLinks } from "@/components/TeamLink";
 import { Verdict } from "@/components/Verdict";
 import { getCareers, getIndex, getPlayer } from "@/lib/data";
 import { COMPONENTS } from "@/lib/formula";
@@ -103,11 +104,12 @@ export default async function PlayerPage({ params }: Props) {
           )}
           <GlueLine />
           <p className="page-sub page-facts">
+            <TeamLinks codes={teams} />{" "}
             {seasons.length > 0
-              ? `${teams.join(", ")} · ${seasons.length} qualified ${seasons.length === 1 ? "season" : "seasons"}, ${
+              ? `· ${seasons.length} qualified ${seasons.length === 1 ? "season" : "seasons"}, ${
                   seasons[0].season
                 } to ${seasons.at(-1)!.season}`
-              : `${teams.join(", ")} · ${games.length} ${games.length === 1 ? "game" : "games"} at 15+ minutes`}
+              : `· ${games.length} ${games.length === 1 ? "game" : "games"} at 15+ minutes`}
             {current?.salary && current.aav && (
               <>
                 {" "}
