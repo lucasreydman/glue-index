@@ -157,8 +157,8 @@ for (const file of seasonFiles) {
     asOf,
     teamGames,
     minMinutes,
-    mean: d.mean.map((x) => round(x, 3)),
-    sd: d.sd.map((x) => round(x, 3)),
+    mean: d.mean.map((x) => round(x, 9)),
+    sd: d.sd.map((x) => round(x, 9)),
     salariesAsOf,
     players: lines,
   });
@@ -242,8 +242,8 @@ for (const raw of rawNights) {
       games: to - from,
       from: pool[from].date,
       to: pool[to - 1].date,
-      mean: d.mean.map((x) => round(x, 3)),
-      sd: d.sd.map((x) => round(x, 3)),
+      mean: d.mean.map((x) => round(x, 9)),
+      sd: d.sd.map((x) => round(x, 9)),
     },
     players,
   });
