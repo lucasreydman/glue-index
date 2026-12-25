@@ -2038,6 +2038,7 @@ th[aria-sort] .sort {
   display: grid;
   grid-template-columns: 44px 4.75rem;
   align-items: center;
+  gap: 4px;
 }
 
 @media (max-width: 960px) {
@@ -2075,6 +2076,10 @@ th[aria-sort] .sort {
 
   .teams a {
     gap: 12px;
+  }
+
+  .teams-best b {
+    display: block;
   }
 }
 
