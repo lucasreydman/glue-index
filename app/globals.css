@@ -3257,7 +3257,33 @@ label {
   }
 }
 
+@media (max-width: 720px) {
+  /* season, team, games, GLUE and rank: the season's link opens the rest of his line */
+  .board-seasons .board-groups,
+  .board-seasons :is(th, td):is(:nth-child(4), :nth-child(n + 7)) {
+    display: none;
+  }
+
+  .board-seasons tbody tr > * {
+    height: 44px;
+  }
+
+  .board-seasons :is(th, td):nth-child(6) {
+    padding-right: 16px;
+  }
+}
+
+@media (max-width: 380px) {
+  .board-seasons :is(th, td):nth-child(3) {
+    display: none;
+  }
+}
+
 @media (max-width: 360px) {
+  .board-seasons :is(th, td) {
+    padding: 0 6px;
+  }
+
   .board-fold .face {
     display: none;
   }
