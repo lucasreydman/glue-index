@@ -22,6 +22,10 @@ export function SeasonHead({ board, index, view, label, children }: Props) {
   ];
   if (board.salariesAsOf) views.push({ view: "value", label: "Value" });
 
+  // Ranges are on the lines only while the method passes its backtest (scripts/lib/settled.ts).
+  const reach = board.players[0]?.rankHigh ?? 0;
+  const close = board.players.slice(1).filter((p) => p.rankLow !== undefined && p.rankLow <= reach).length;
+
   return (
     <>
       <header className="page-head">
@@ -49,6 +53,18 @@ export function SeasonHead({ board, index, view, label, children }: Props) {
           </Link>
         ))}
       </nav>
+      {board.settled === false && (
+        <p className="head-note">
+          Early season. This is a small sample of {board.teamGames} {board.teamGames === 1 ? "game" : "games"}, so one
+          good night can move a player a long way
+        </p>
+      )}
+      {view === "everyone" && close > 0 && (
+        <p className="head-note">
+          On the games played, {close} {close === 1 ? "player is" : "players are"} too close to {board.players[0].name} to
+          call. <Link href="/method#evidence">How that is worked out</Link>
+        </p>
+      )}
     </>
   );
 }
