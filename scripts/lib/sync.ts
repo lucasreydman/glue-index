@@ -189,9 +189,10 @@ const FIRST_TRACKED = "2005-06";
 export async function syncTotals(season: string, src: Sources): Promise<void> {
   const players = await src.totals(season);
   if (players.length === 0) throw new Error(`${season}: no season totals`);
-  if (season >= FIRST_TRACKED) checkFields(players, Infinity, `${season} totals`);
-
   const nights = await loadNights(season);
+  // In the first days nobody may have drawn a charge yet, so the totals get the same allowance as a night.
+  if (season >= FIRST_TRACKED) checkFields(players, countGames(nights) || Infinity, `${season} totals`);
+
   const file = seasonPath(season);
   if (nights.size > 0) {
     compareWithNights(season, players, nights);

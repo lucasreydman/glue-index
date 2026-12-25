@@ -16,7 +16,7 @@ const { syncNights } = await import("./lib/sync.ts");
 const { nightPath, seasonPath, toPlayer, writeJson } = await import("./lib/pbp.ts");
 const { retryDelay, eastern } = await import("./lib/clock.ts");
 const { parseSlate } = await import("./lib/slate.ts");
-const { withComponents } = await import("./lib/fields.ts");
+const { FIELDS, withComponents } = await import("./lib/fields.ts");
 
 const SEASON = "2026-27";
 const LAST = "2026-12-23";
@@ -235,6 +235,17 @@ test("a renamed source field fails the pull", async () => {
   world.dropField = "Loose Ball Fouls Drawn";
   assert.match((await nightly(job)).join(), /no player has "Loose Ball Fouls Drawn"/);
   assert.throws(() => night(LAST));
+});
+
+test("opening night without a charge still gets season totals", async () => {
+  rmSync(RAW, { recursive: true, force: true });
+  world.listed = PLAYED.filter((g) => g.date === LAST);
+  world.slate = (date) => ({ final: date === LAST ? played(LAST) : [], pending: [] });
+  const noCharges = async (s: string, d?: string) =>
+    (await job.totals(s, d)).map((p) => ({ ...p, s: p.s!.map((x, i) => (FIELDS[i].startsWith("Charge") ? 0 : x)) }));
+  assert.deepEqual(await nightly({ ...job, totals: noCharges }), []);
+  const totals = JSON.parse(readFileSync(seasonPath(SEASON), "utf8")) as RawSeason;
+  assert.deepEqual([totals.through, totals.games], [LAST, 5]);
 });
 
 test("a totals failure does not lose the night, and the next run catches up", async () => {

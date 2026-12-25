@@ -91,5 +91,5 @@ export function checkFields(players: Stored[], games: number, what: string, seas
   const message = `${what}: no player has ${absent.map((f) => `"${f}"`).join(", ")}`;
   const canBeZero = /Loose Ball|Offensive Fouls|RecoveredBlocks|NonShooting/;
   if (games >= 4 || absent.some((f) => !canBeZero.test(f))) throw new Error(`${message}, was it renamed?`);
-  console.warn(`${message}, accepted for a ${games}-game night`);
+  console.warn(`${message}, accepted for ${games} games`);
 }
