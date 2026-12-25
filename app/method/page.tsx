@@ -39,6 +39,10 @@ export default async function MethodPage() {
   const [board, index] = await Promise.all([getLatestCompleteSeason(), getIndex()]);
   const leader = board.players[0];
   const sd = (key: string) => board.sd[COMPONENTS.findIndex((c) => c.key === key)];
+  const most = (key: string) => {
+    const i = COMPONENTS.findIndex((c) => c.key === key);
+    return Math.max(...board.players.map((p) => p.v[i]));
+  };
   const weight = (key: string) => Math.abs(COMPONENTS.find((c) => c.key === key)!.weight);
 
   // Free throws: one make earns w/s, one miss costs w/s. The break-even percentage
@@ -82,9 +86,10 @@ export default async function MethodPage() {
           three at once.
         </p>
         <p>
-          Zero is the average qualified player. A positive score means a player gave his team more than he cost it in
-          these fourteen columns. It does not mean he is a better player than someone with a negative score. Most
-          franchise players score below zero, because carrying an offense costs usage and turnovers by definition.
+          Zero is the average qualified player, not break-even. A positive score means a player did better than average
+          across these fourteen columns, and staying out of the debits counts as much as piling up credits. It does not
+          mean he is a better player than someone with a negative score. Most franchise players score below zero,
+          because carrying an offense costs usage and turnovers by definition.
         </p>
 
         <h2>The mathematics</h2>
@@ -99,25 +104,27 @@ export default async function MethodPage() {
         </p>
         <Equation mathml={DEVIATION} />
         <p>
-          Standardizing puts counts with very different sizes on one scale. A season leader might have 150 steals and
-          12 offensive fouls drawn. As z-scores both are simply &ldquo;far above average&rdquo;.
+          Standardizing puts counts with very different sizes on one scale. In {board.season} the most
+          steals by a qualified player was {most("stl")} and the most offensive fouls drawn was {most("ofd")}. As
+          z-scores both are simply &ldquo;far above average&rdquo;.
         </p>
 
         <h3>2. Weight and sum</h3>
         <p>Multiply each z-score by its weight and add the fourteen results. Credits carry positive weights, debits negative.</p>
         <Equation mathml={GLUE} />
         <p>
-          Every count is a raw total, not a per-minute rate. A player earns GLUE by being on the floor and doing these
-          things, so availability counts. Usage is the one rate, and it is what stops high-minute stars from winning
-          on volume.
+          Every count is a raw total, not a per-minute rate. More minutes mean more chances at the credits and at the
+          debits, and in practice the two cancel: season scores barely track minutes at all. Usage is the one rate, and
+          it is what stops high-minute stars from winning on volume.
         </p>
       </div>
 
       <div className="prose">
         <h2>Components and weights</h2>
         <p>
-          Weights descend by possession impact. Events that flip a possession sit at 1.0 to 1.1, events that gift
-          points at 0.8 to 0.9, and skill signals and carelessness taxes at 0.3 to 0.7. The last column is what one
+          Weights descend by impact. Taking the ball, giving it away live and usage sit at 1.0 to 1.1. Other events
+          that win a possession, and fouls that gift free throws, sit at 0.8 to 0.9. Skill signals and carelessness
+          taxes run from 0.3 to 0.7. The last column is what one
           event was worth in {board.season}: the weight divided by that season&rsquo;s standard deviation.
         </p>
       </div>
@@ -164,7 +171,7 @@ export default async function MethodPage() {
         <p>
           <Link href={`/player/${leader.id}`}>{leader.name}</Link> led {board.season} at {signed(leader.glue)}. Each
           row is one component: his raw count, then the weighted z-score it produced. The fourteen rows add up to his
-          score.
+          score, give or take a hundredth or two of rounding.
         </p>
       </div>
       <div className="card lead-card method-example">
@@ -188,8 +195,8 @@ export default async function MethodPage() {
           {count(BASELINE_MIN_GAMES)} player-games. The pool used is printed under the date on every night.
         </p>
         <p>
-          Because a night is scored against the season as it stood, an old night&rsquo;s scores do not change when you
-          look back at it.
+          Once that pool is full, a night is scored against the season as it stood, so later games never change it. The
+          only edits are the league&rsquo;s own stat corrections in the first day or two.
         </p>
         <h3>Careers</h3>
         <p>
@@ -203,7 +210,7 @@ export default async function MethodPage() {
         <p>Every season board has two extra views. Neither changes a score. They only change who is on the list.</p>
         <h3>Gluiest stars</h3>
         <p>
-          The players at {STAR_USAGE}% usage or more, ranked by GLUE. Usage is the heaviest debit in the formula, so
+          The players at {STAR_USAGE}% usage or more, ranked by GLUE. Usage is tied for the heaviest debit in the formula, so
           these players start a long way behind. A star who still scores above zero is doing the small things on top
           of carrying an offense, and there are only a handful each year.
         </p>
@@ -267,8 +274,8 @@ export default async function MethodPage() {
         <h2>Data</h2>
         <p>
           Every number comes from <a href="https://www.pbpstats.com">pbpstats.com</a>, which derives it from NBA
-          play-by-play. Regular season only. A job runs each morning after the West Coast games end, pulls the
-          night, re-pulls the two nights before it to catch stat corrections, and rebuilds this site.
+          play-by-play. Regular season only. A daily job pulls the latest night, re-pulls the one before it to
+          catch stat corrections, and rebuilds this site.
         </p>
         <p>
           Each board is also published as JSON, for example <a href="/data/latest.json">/data/latest.json</a>,{" "}
