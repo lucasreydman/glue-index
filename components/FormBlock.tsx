@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { dateRange, signed } from "@/lib/format";
+import { dateRange, ordinal, signed, tone } from "@/lib/format";
 import type { FormBoard } from "@/lib/form";
 import { Face } from "./Face";
 import { FormStrip, formScale } from "./FormStrip";
@@ -25,11 +25,12 @@ export function FormBlock({ form }: { form: FormBoard }) {
                 {r.name}
               </Link>
               <span className="runner-team">
-                {r.team} · season {signed(r.season)}, {r.games} games
+                {r.team}
+                {r.rank && ` · ${ordinal(r.rank)} this season`}
               </span>
             </span>
             <FormStrip id={r.id} name={r.name} bars={r.bars} scale={scale} />
-            <span className={`num form-avg ${r.avg < 0 ? "down" : "up"}`}>{signed(r.avg)}</span>
+            <span className={`num form-avg ${tone(r.avg)}`}>{signed(r.avg)}</span>
           </li>
         ))}
       </ol>

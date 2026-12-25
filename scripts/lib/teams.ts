@@ -13,12 +13,10 @@ export function buildTeams(board: SeasonBoard, nights: Night[]): { pages: TeamPa
   const { season, inProgress, asOf } = board;
   const of = board.players.length;
 
-  const scores = new Map<string, number[]>();
   const teams = new Map<string, Set<string>>();
   for (const night of nights) {
     if (night.season !== season) continue;
     for (const l of night.players) {
-      scores.set(l.id, [...(scores.get(l.id) ?? []), l.glue]);
       teams.set(l.id, (teams.get(l.id) ?? new Set()).add(l.team));
     }
   }
@@ -36,11 +34,9 @@ export function buildTeams(board: SeasonBoard, nights: Night[]): { pages: TeamPa
     const players = board.players
       .filter((l) => l.team === code)
       .map((l): TeamPlayer => {
-        const last = (scores.get(l.id) ?? []).slice(-RECENT);
         const others = [...(teams.get(l.id) ?? [])].filter((t) => t !== code);
         return {
           ...l,
-          recent: last.length > 0 ? { games: last.length, glue: last.reduce((a, b) => a + b, 0) / last.length } : null,
           // a tie for the best score counts for both
           led: inSeason.filter((p) => p.lines.some((x) => x.id === l.id && x.glue === p.lines[0].glue)).length,
           ...(others.length > 0 && { teams: [...others, code] }),

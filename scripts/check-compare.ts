@@ -54,7 +54,7 @@ if (form) {
       .flatMap((n) => n.players.filter((l) => l.id === row.id).map((l) => ({ date: n.date, glue: l.glue })));
     const mean = (xs: { glue: number }[]) => xs.reduce((t, x) => t + x.glue, 0) / xs.length;
     check(Math.abs(mean(scores.slice(-10)) - row.avg) < 0.006, `${row.name}: last ten`);
-    check(Math.abs(mean(scores) - row.season) < 0.006 && scores.length === row.games, `${row.name}: season`);
+    check((boards.find((b) => b.season === form.season)?.players.find((l) => l.id === row.id)?.rank ?? null) === row.rank, `${row.name}: season rank`);
     check(row.bars.every((b, i) => scores.slice(-10)[i].date === b.date && scores.slice(-10)[i].glue === b.glue), `${row.name}: bars`);
   }
   console.log(`last 10 games: ${form.rows.length} rows recomputed`);

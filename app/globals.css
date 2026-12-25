@@ -1819,7 +1819,7 @@ th[aria-sort] .sort {
 
 .roster li {
   display: grid;
-  grid-template-columns: 1.25rem 44px minmax(0, 1fr) auto 96px 3.5rem;
+  grid-template-columns: 1.25rem 44px minmax(0, 1fr) 96px 3.5rem;
   align-items: center;
   gap: 0 12px;
   padding: 8px 0;
@@ -1841,11 +1841,6 @@ th[aria-sort] .sort {
 
 .roster-who a:hover {
   text-decoration-color: var(--ink);
-}
-
-.roster-form {
-  font-size: 13px;
-  color: var(--ink-3);
 }
 
 .last-score {
@@ -2007,23 +2002,12 @@ th[aria-sort] .sort {
     height: 80px;
   }
 
-  /* the strip goes, and the last ten moves under the name */
   .roster li {
     grid-template-columns: 1.25rem 44px minmax(0, 1fr) 3.5rem;
   }
 
   .roster .strip {
     display: none;
-  }
-
-  .roster-form {
-    grid-column: 3;
-    grid-row: 2;
-  }
-
-  .roster .runner-score {
-    grid-column: 4;
-    grid-row: 1 / span 2;
   }
 
   .team-best {
