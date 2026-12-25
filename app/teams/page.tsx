@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Face, TeamLogo } from "@/components/Face";
-import { GlueLine } from "@/components/GlueLine";
 import { Page } from "@/components/Page";
 import { getTeams } from "@/lib/data";
 import { ordinal, signed, tone } from "@/lib/format";
@@ -29,7 +28,6 @@ export default async function TeamsPage() {
           <h1 className="page-title">
             Best glue guy, every team <span className="page-title-dim">{season}{inProgress && " so far"}</span>
           </h1>
-          <GlueLine />
         </div>
       </header>
       <ol className="teams">
