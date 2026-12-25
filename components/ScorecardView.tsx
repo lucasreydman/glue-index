@@ -38,7 +38,7 @@ export function ScorecardView({ card }: { card: Scorecard }) {
           {card.place}. {lineVerdict(line)}
         </p>
         <GlueLine />
-        <Ledger v={line.v} c={line.c} glue={line.glue} mean={card.mean} />
+        <Ledger v={line.v} c={line.c} glue={line.glue} />
         <div className="actions">
           <ShareButton {...cardShare(card)} />
           <Link className="action" href={`${scope.path}?p=${line.id}`}>

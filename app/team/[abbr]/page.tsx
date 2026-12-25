@@ -79,10 +79,6 @@ export default async function TeamPage({ params }: Props) {
               {season} GLUE{inProgress ? " so far" : ""}
             </h2>
             <Roster team={team} />
-            <p className="baseline">
-              The season score covers every game at once. The last 10 is an average of single nights at 15+ minutes, on
-              its own scale
-            </p>
           </section>
         )}
         {last && (

@@ -8,6 +8,12 @@ export function signed(x: number, places = 2): string {
   return (x < 0 ? MINUS : "+") + fixed;
 }
 
+/** The ink for a score: green above zero, red below, neither for one that prints as 0.00. */
+export function tone(x: number): "up" | "down" | "" {
+  if (Math.abs(x) < 0.005) return "";
+  return x < 0 ? "down" : "up";
+}
+
 /** Dollars as millions: $62.6M. */
 export function money(x: number): string {
   return `$${(x / 1e6).toFixed(1)}M`;

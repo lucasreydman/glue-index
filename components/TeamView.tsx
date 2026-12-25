@@ -1,12 +1,11 @@
 import Link from "next/link";
-import { ordinal, shortDate, signed } from "@/lib/format";
+import { ordinal, shortDate, signed, tone } from "@/lib/format";
 import type { TeamGame, TeamPage } from "@/lib/teamTypes";
 import type { Game } from "@/lib/types";
 import { Face, TeamLogo } from "./Face";
 import { Strip, stripScale } from "./Strip";
 
 const list = (items: string[]) => (items.length < 3 ? items.join(" and ") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`);
-const tone = (glue: number) => (glue < 0 ? "down" : "up");
 
 /** Every qualified player on the team. The score opens his ledger on the season board. */
 export function Roster({ team }: { team: TeamPage }) {
@@ -24,13 +23,6 @@ export function Roster({ team }: { team: TeamPage }) {
               {p.led > 0 && ` · team best in ${p.led} ${p.led === 1 ? "game" : "games"}`}
             </span>
             {p.teams && <span className="runner-team">Season score covers {list(p.teams)}</span>}
-          </span>
-          <span className="roster-form">
-            {p.recent && (
-              <>
-                <span className={`num ${tone(p.recent.glue)}`}>{signed(p.recent.glue)}</span> last {p.recent.games}
-              </>
-            )}
           </span>
           <Strip c={p.c} scale={scale} />
           <Link

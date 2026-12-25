@@ -2,8 +2,6 @@ import type { Game, Line } from "./types.ts";
 
 /** A qualified player on his current team. `rank` is his rank in the league. */
 export type TeamPlayer = Line & {
-  /** Average of his last single-night scores, and how many nights that covers (10 at most). */
-  recent: { games: number; glue: number } | null;
   /** Team games this season in which he had the team's best score. */
   led: number;
   /** Every team his season total covers, in order. Only for a traded player. */

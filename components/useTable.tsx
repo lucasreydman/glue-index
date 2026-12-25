@@ -6,7 +6,8 @@ import { count } from "@/lib/format";
 import { hydration } from "@/lib/hydrated";
 import type { RowLink } from "./rowLink";
 
-const STEP = 40;
+/** Rows in the page before anyone asks for more. */
+export const STEP = 40;
 
 type Sort<K> = { key: K; desc: boolean };
 type Saved<K> = { id: string; query: string; sort: Sort<K>; limit: number; link: RowLink };

@@ -11,7 +11,8 @@ const LINKS = [
   { href: "/", label: "Nights", icon: CalendarDays, segments: [null, "night"] },
   { href: "/season", label: "Seasons", icon: ChartNoAxesColumn, segments: ["season"] },
   { href: "/teams", label: "Teams", icon: Shield, segments: ["teams", "team"] },
-  { href: "/careers", label: "Careers", icon: TrendingUp, segments: ["careers", "player"] },
+  { href: "/careers", label: "Careers", icon: TrendingUp, segments: ["careers"] },
+  { href: "/compare", label: "Compare", icon: null, segments: ["compare"] },
   { href: "/method", label: "Method", icon: null, segments: ["method"] },
 ];
 
@@ -25,7 +26,7 @@ function useLinks(season: string) {
   }));
 }
 
-/** The links in the header. On phones only Method stays here and the rest are in the tab bar. */
+/** The links in the header. On phones only Compare and Method stay here and the rest are in the tab bar. */
 export function NavLinks({ season }: { season: string }) {
   return (
     <nav className="nav" aria-label="Main">

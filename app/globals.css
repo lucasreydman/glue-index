@@ -866,15 +866,6 @@ a.step:active,
   font-size: 15px;
 }
 
-.ledger-note {
-  max-width: 44rem;
-  margin-bottom: 8px;
-  font-size: 13px;
-  line-height: 20px;
-  color: var(--ink-2);
-  text-wrap: pretty;
-}
-
 .actions {
   display: flex;
   flex-wrap: wrap;
@@ -994,7 +985,6 @@ a.step:active,
 .glue-line a,
 .game .game-rank,
 .board a,
-.figure-note a,
 .prose a,
 .site-footer a {
   text-decoration: underline;
@@ -1009,7 +999,6 @@ a.step:active,
 .glue-line a:hover,
 .game:hover .game-rank,
 .board a:hover,
-.figure-note a:hover,
 .prose a:hover,
 .site-footer a:hover {
   text-decoration-color: var(--ink);
@@ -1257,9 +1246,101 @@ th[aria-sort] .sort {
   color: var(--ink-3);
 }
 
+.show-more {
+  position: sticky;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: 100%;
+  height: 48px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.show-more:hover {
+  background: var(--raised);
+}
+
 .board-careers td,
 .board-careers th {
   padding: 0 12px;
+}
+
+/* set widths, so nothing moves sideways when longer figures load */
+.board-value {
+  table-layout: fixed;
+  min-width: 1080px;
+}
+
+.board-value th:nth-child(1) {
+  width: 56px;
+}
+
+.board-value th:nth-child(3) {
+  width: 144px;
+}
+
+.board-value th:nth-child(4),
+.board-value th:nth-child(n + 8) {
+  width: 104px;
+}
+
+.board-value th:nth-child(5),
+.board-value th:nth-child(6) {
+  width: 88px;
+}
+
+.board-value th:nth-child(7) {
+  width: 120px;
+}
+
+/* A list that is shorter on a phone, where the rest of it is behind a button. */
+.board .board-gap > td {
+  padding: 0;
+}
+
+.board-gap .show-more {
+  border-top: 0;
+}
+
+@media (min-width: 721px) {
+  .only-phone {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .only-wide,
+  .lead .runners,
+  .table-fold:has(.board-gap) .more-rows {
+    display: none;
+  }
+
+  /* one list, straight under the leader */
+  .board-view {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .board-view > .lead {
+    margin-bottom: 0;
+  }
+
+  .board-view > .board-section {
+    order: 1;
+    margin-top: 32px;
+  }
+
+  .board-view > :is(.form, .off-night) {
+    order: 2;
+    margin: 48px 0 0;
+  }
 }
 
 /* A row that opens: the score is the button, and the ledger is a row of its own below. */
@@ -1362,55 +1443,35 @@ th[aria-sort] .sort {
 
 /* ------------------------------------------------------------ player */
 
-.figures {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 0;
-  margin-bottom: 32px;
-  border-top: 1px solid var(--line-strong);
-  border-bottom: 1px solid var(--line);
+.player-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 16px;
+  margin-bottom: 8px;
 }
 
-.figures > div {
-  padding: 16px 24px 16px 0;
+.chart-card .page-facts {
+  margin: -12px 0 16px;
 }
 
-.figures > div + div {
-  padding-left: 24px;
-  border-left: 1px solid var(--line);
+.chart-best .chart-value {
+  background: var(--mark);
+  color: var(--ink);
 }
 
-.figures dt {
-  font-size: 13px;
-  line-height: 20px;
-  color: var(--ink-2);
-}
-
-.figures dd {
-  font-family: var(--font-display), sans-serif;
-  font-size: 48px;
-  line-height: 48px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-}
-
-.figures .figure-note {
-  margin-top: 4px;
-  font-family: var(--font-mono), ui-monospace, monospace;
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 400;
-  color: var(--ink-3);
+.chart-label span {
+  display: block;
 }
 
 .player-split {
   display: grid;
-  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   gap: 32px;
   align-items: start;
 }
 
-.player-split .section-title {
+.player-split .card .section-title {
   margin-bottom: 16px;
 }
 
@@ -1828,7 +1889,7 @@ th[aria-sort] .sort {
 
 .roster li {
   display: grid;
-  grid-template-columns: 1.25rem 44px minmax(0, 1fr) auto 96px 3.5rem;
+  grid-template-columns: 1.25rem 44px minmax(0, 1fr) 96px 3.5rem;
   align-items: center;
   gap: 0 12px;
   padding: 8px 0;
@@ -1850,11 +1911,6 @@ th[aria-sort] .sort {
 
 .roster-who a:hover {
   text-decoration-color: var(--ink);
-}
-
-.roster-form {
-  font-size: 13px;
-  color: var(--ink-3);
 }
 
 .last-score {
@@ -1966,7 +2022,7 @@ th[aria-sort] .sort {
 
 .teams a {
   display: grid;
-  grid-template-columns: 1.25rem 52px minmax(0, 1fr) auto;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
   align-items: center;
   gap: 16px;
   padding: 12px 0;
@@ -1987,12 +2043,23 @@ th[aria-sort] .sort {
 }
 
 .teams-best {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   font-size: 14px;
   line-height: 20px;
-  color: var(--ink-2);
+  color: var(--ink-3);
+}
+
+.teams-best b {
+  margin-right: 4px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+/* his face beside his number: it is the player's score, not the team's */
+.teams-score {
+  display: grid;
+  grid-template-columns: 44px 4.75rem;
+  align-items: center;
+  gap: 4px;
 }
 
 @media (max-width: 960px) {
@@ -2016,7 +2083,6 @@ th[aria-sort] .sort {
     height: 80px;
   }
 
-  /* the strip goes, and the last ten moves under the name */
   .roster li {
     grid-template-columns: 1.25rem 44px minmax(0, 1fr) 3.5rem;
   }
@@ -2025,22 +2091,16 @@ th[aria-sort] .sort {
     display: none;
   }
 
-  .roster-form {
-    grid-column: 3;
-    grid-row: 2;
-  }
-
-  .roster .runner-score {
-    grid-column: 4;
-    grid-row: 1 / span 2;
-  }
-
   .team-best {
     display: none;
   }
 
   .teams a {
     gap: 12px;
+  }
+
+  .teams-best b {
+    display: block;
   }
 }
 
@@ -3247,20 +3307,6 @@ html:has(.finder[open]) {
     gap: 4px;
   }
 
-  .figures:has(> :nth-child(3):last-child) {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  .figures:has(> :nth-child(3):last-child) > div {
-    padding: 12px 8px 12px 0;
-    border-top: 0;
-  }
-
-  .figures:has(> :nth-child(3):last-child) > div + div {
-    padding-left: 12px;
-    border-left: 1px solid var(--line);
-  }
-
   .lead-card .hero {
     margin-bottom: 12px;
   }
@@ -3327,6 +3373,23 @@ html:has(.finder[open]) {
     padding-left: 8px;
   }
 
+  .board-value {
+    min-width: 0;
+  }
+
+  .board-value th:nth-child(1) {
+    width: 40px;
+  }
+
+  .board-value th:nth-child(3) {
+    width: 104px;
+    white-space: normal;
+  }
+
+  .board-value .sort {
+    text-align: right;
+  }
+
   .board-fold .col-name {
     width: 100%;
     white-space: normal;
@@ -3337,7 +3400,33 @@ html:has(.finder[open]) {
   }
 }
 
+@media (max-width: 720px) {
+  /* season, team, games, GLUE and rank: the season's link opens the rest of his line */
+  .board-seasons .board-groups,
+  .board-seasons :is(th, td):is(:nth-child(4), :nth-child(n + 7)) {
+    display: none;
+  }
+
+  .board-seasons tbody tr > * {
+    height: 44px;
+  }
+
+  .board-seasons :is(th, td):nth-child(6) {
+    padding-right: 16px;
+  }
+}
+
+@media (max-width: 380px) {
+  .board-seasons :is(th, td):nth-child(3) {
+    display: none;
+  }
+}
+
 @media (max-width: 360px) {
+  .board-seasons :is(th, td) {
+    padding: 0 6px;
+  }
+
   .board-fold .face {
     display: none;
   }
@@ -3529,30 +3618,6 @@ html:has(.finder[open]) {
 
   .board-open .group-start {
     border-left: 0;
-  }
-
-  .figures {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .figures > div,
-  .figures > div + div {
-    padding: 12px 0;
-    border-left: 0;
-  }
-
-  .figures > div:nth-child(even) {
-    padding-left: 16px;
-    border-left: 1px solid var(--line);
-  }
-
-  .figures > div:nth-child(n + 3) {
-    border-top: 1px solid var(--line);
-  }
-
-  .figures dd {
-    font-size: 36px;
-    line-height: 36px;
   }
 
   .acronym {

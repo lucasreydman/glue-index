@@ -139,7 +139,6 @@ for (const id of index.playerIds) {
   const ties = board.players.filter((l) => l.glue === line.glue).length;
   const stars = board.players.filter((l) => l.v[8] >= 27);
   const n = verify(where, text, [
-    ["score", /(?:^|\. )([+−]\d+\.\d\d) GLUE|, at ([+−]\d+\.\d\d)\./, (m) => number(m[1] ?? m[2]) === line.glue],
     ["career", /^Career GLUE of ([+−]\d+\.\d\d), ([\d,]+)\w\w of ([\d,]+) players since ([\d-]+)/, (m) => {
       const row = careers.find((c) => c.id === id);
       const total = player.seasons.filter((s) => !s.inProgress).reduce((a, s) => a + s.glue, 0);
@@ -148,10 +147,10 @@ for (const id of index.playerIds) {
         number(m[3]) === careers.length && m[4] === index.seasons.at(-1)
       );
     }],
-    ["rank", /, (\d+)\w\w of (\d+) qualified/, (m) => Number(m[1]) >= place && Number(m[1]) < place + ties && Number(m[2]) === board.players.length],
+    ["rank", /(?:^|\. )(\d+)\w\w of (\d+) (?:this season|in )/, (m) => Number(m[1]) >= place && Number(m[1]) < place + ties && Number(m[2]) === board.players.length],
     ["first", /The highest GLUE of (\d+)/, (m) => place === 1 && Number(m[1]) === board.players.length],
-    ["season", / in (\d{4}-\d\d)[,.]/, (m) => m[1] === season.season && !board.inProgress],
-    ["this season", / this season[,.]/, () => board.inProgress],
+    ["season", / in (\d{4}-\d\d)\./, (m) => m[1] === season.season && !board.inProgress],
+    ["this season", / this season\./, () => board.inProgress],
     ["stars", /That is (\d+)\w\w among the (\d+) players at 27% usage or more/, (m) => Number(m[2]) === stars.length && stars[Number(m[1]) - 1].id === id],
     ["star rule", /marks down players/, () => line.v[8] >= 27 && line.glue < 0],
   ]);

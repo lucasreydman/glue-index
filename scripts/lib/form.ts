@@ -19,10 +19,11 @@ export function buildForm(files: PlayerFile[], nights: Night[], inProgress?: str
     const last = f.games.at(-1);
     if (!last || daysBetween(last.date, through) > RECENT_DAYS) continue;
     const form = formOf(f.games, inProgress);
-    if (form) rows.push({ id: f.id, name: f.name, team: last.team, ...form });
+    const rank = f.seasons.find((s) => s.season === inProgress)?.rank ?? null;
+    if (form) rows.push({ id: f.id, name: f.name, team: last.team, rank, ...form });
   }
   if (rows.length < ROWS) return null;
-  rows.sort((a, b) => b.avg - a.avg || b.season - a.season);
+  rows.sort((a, b) => b.avg - a.avg || (a.rank ?? 1000) - (b.rank ?? 1000));
   const top = rows.slice(0, ROWS);
 
   // As in the verdicts: a tie counts for both, and a night with a game missing counts for nobody.

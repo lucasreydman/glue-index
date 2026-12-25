@@ -6,15 +6,14 @@ export const FORM_GAMES = 10;
 export type FormBar = Pick<PlayerGame, "date" | "opp" | "home" | "glue">;
 
 export type Form = {
-  /** Mean night score over the last ten games, and over every scored game this season. */
+  /** Mean night score over the last ten games. */
   avg: number;
-  season: number;
-  games: number;
   /** Oldest first. */
   bars: FormBar[];
 };
 
-export type FormRow = Form & { id: string; name: string; team: string };
+/** `rank` is his place on the season board, or null below the minutes it asks for. */
+export type FormRow = Form & { id: string; name: string; team: string; rank: number | null };
 
 /** public/data/form.json */
 export type FormBoard = {
@@ -36,8 +35,6 @@ export function formOf(games: PlayerGame[], season: string): Form | null {
   const last = played.slice(-FORM_GAMES);
   return {
     avg: mean(last),
-    season: mean(played),
-    games: played.length,
     bars: last.map(({ date, opp, home, glue }) => ({ date, opp, home, glue })),
   };
 }

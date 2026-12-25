@@ -49,7 +49,7 @@ export function ValueTable({ id, rows }: { id: string; rows: ValueRow[] }) {
 
       <ViewTransition update="swap" default="none">
         <div className="table-scroll">
-          <table className="board board-careers">
+          <table className="board board-careers board-fold board-value">
             <thead>
               <tr>
                 <th scope="col" className="num col-rank">
@@ -77,7 +77,13 @@ export function ValueTable({ id, rows }: { id: string; rows: ValueRow[] }) {
                   <th scope="row" className="col-name">
                     <span className="who">
                       <Face id={r.id} name={r.name} size={28} />
-                      <PlayerLink id={r.id}>{r.name}</PlayerLink>
+                      <span className="who-text">
+                        <PlayerLink id={r.id}>{r.name}</PlayerLink>
+                        <span className="who-team with-logo">
+                          <TeamLogo code={r.team} size={14} />
+                          {signed(r.glue)} for {money(r.salary)}
+                        </span>
+                      </span>
                     </span>
                   </th>
                   <td className="num col-glue">{signed(r.per)}</td>
