@@ -58,8 +58,11 @@ type SideKey = "a" | "b";
 
 type Boards = Record<string, CompareBoard>;
 
-/** The address says who is compared. `boards` holds the two players when the server already knew them. */
-export function Compare({ seasons, boards = {} }: { seasons: string[]; boards?: Boards }) {
+/**
+ * The address says who is compared. When the server already knew them it sends `sent`, since Vercel does not
+ * give a page drawn on request its own address, and `boards` with the two players.
+ */
+export function Compare({ seasons, sent = null, boards = {} }: { seasons: string[]; sent?: Pair | null; boards?: Boards }) {
   const pathname = usePathname();
   const params = useSearchParams();
   const [loaded, setLoaded] = useState(boards);
@@ -71,7 +74,7 @@ export function Compare({ seasons, boards = {} }: { seasons: string[]; boards?: 
   const [picking, setPicking] = useState<SideKey | null>(null);
 
   const known = (s: string | null) => (s && seasons.includes(s) ? s : null);
-  const pair = readPair(pathname.split("/").slice(2));
+  const pair = readPair(pathname.split("/").slice(2)) ?? (pathname === "/compare" ? null : sent);
   const asked = pair ?? { a: params.get("a"), b: params.get("b"), season: params.get("season"), bseason: params.get("bseason") };
   const season = known(asked.season) ?? seasons[0];
   const bseason = known(asked.bseason) ?? season;

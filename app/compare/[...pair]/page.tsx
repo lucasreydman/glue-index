@@ -44,7 +44,7 @@ export default async function PairPage({ params }: Props) {
         <h1 className="page-title">Compare two players</h1>
         <GlueLine />
       </header>
-      <Compare seasons={seasons} boards={found.boards} />
+      <Compare seasons={seasons} sent={readPair(pair)} boards={found.boards} />
     </Page>
   );
 }
