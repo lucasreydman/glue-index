@@ -108,6 +108,8 @@ export type PlayerFile = {
   career: CareerRow | null;
   seasons: PlayerSeason[];
   games: PlayerGame[];
+  /** Up to three players with the nearest contributions in the newest season above. Empty when nobody is near. */
+  similar?: Pick<Line, "id" | "name" | "team" | "glue">[];
 };
 
 export type SiteIndex = {

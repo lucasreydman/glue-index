@@ -6,7 +6,7 @@ const eastern = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" 
 const never = () => () => {};
 
 /** The date in New York the day before now, as YYYY-MM-DD. */
-function yesterday(): string {
+export function yesterday(): string {
   const today = new Date(`${eastern.format(new Date())}T00:00:00Z`);
   today.setUTCDate(today.getUTCDate() - 1);
   return today.toISOString().slice(0, 10);

@@ -25,6 +25,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     at("/", index.latest),
     at("/careers"),
+    at("/compare"),
     at("/method"),
     ...seasons.flat(),
     ...[...index.nights].reverse().map((date) => at(`/night/${date}`, date)),

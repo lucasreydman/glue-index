@@ -8,11 +8,11 @@ import { ACRONYM } from "./formula";
 
 const PAPER = "#eef1ea";
 const INK = "#14201b";
-const INK_2 = "#45544c";
-const LINE = "rgba(20, 32, 27, 0.24)";
+export const INK_2 = "#45544c";
+export const LINE = "rgba(20, 32, 27, 0.24)";
 const CREDIT = "#1b5e4b";
 const DEBIT = "#b3261e";
-const MARK = "#f4c430";
+export const MARK = "#f4c430";
 
 const font = (file: string) => readFile(path.join(process.cwd(), "assets", "fonts", file));
 const fonts = Promise.all([
@@ -21,7 +21,7 @@ const fonts = Promise.all([
   font("SometypeMono-Regular.ttf"),
 ]);
 
-const ink = (x: number) => (x < 0 ? DEBIT : CREDIT);
+export const ink = (x: number) => (x < 0 ? DEBIT : CREDIT);
 
 export type CardRow = { label: string; value: number };
 type Card = {
@@ -34,7 +34,7 @@ type Card = {
   foot: string;
 };
 
-async function render(children: React.ReactNode) {
+export async function render(children: React.ReactNode) {
   const [display, sans, mono] = await fonts;
   return new ImageResponse(
     (

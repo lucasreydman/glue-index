@@ -3,6 +3,7 @@ import { getIndex, getNight } from "@/lib/data";
 import { count, dateRange, easternTime, longDate } from "@/lib/format";
 import { Board } from "./Board";
 import { GlueLine } from "./GlueLine";
+import { OffNightForm } from "./OffNightForm";
 import { Page } from "./Page";
 import { DateNav } from "./Pickers";
 import { Updated } from "./Updated";
@@ -57,6 +58,8 @@ export async function NightView({ date, home = false }: { date: string; home?: b
           </li>
         ))}
       </ul>
+
+      {home && <OffNightForm latest={date} empty={games.length === 0} />}
 
       <div id="slate">
         <Board id={`night-${date}`} lines={players} kind="night" runnersTitle="Next nine" tableTitle="Full slate" />

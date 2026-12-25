@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CompareWith } from "@/components/CompareWith";
 import { CountUp } from "@/components/CountUp";
 import { BestNights, GameLog } from "@/components/GameLog";
 import { GlueLine } from "@/components/GlueLine";
 import { Ledger } from "@/components/Ledger";
 import { Page } from "@/components/Page";
+import { PlayerForm } from "@/components/PlayerForm";
 import { RankBar } from "@/components/RankBar";
 import { Strip, stripScale } from "@/components/Strip";
 import { Verdict } from "@/components/Verdict";
@@ -183,6 +185,8 @@ export default async function PlayerPage({ params }: Props) {
         </section>
       )}
 
+      {featured && <CompareWith id={id} season={featured.season} similar={player.similar ?? []} />}
+
       {seasons.length > 0 && (
         <section className="board-section">
           <h2 className="section-title">Season by season</h2>
@@ -263,6 +267,8 @@ export default async function PlayerPage({ params }: Props) {
           </div>
         </section>
       )}
+
+      <PlayerForm id={id} name={player.name} games={games} />
 
       {games.length > 0 && (
         <section className="game-split">
