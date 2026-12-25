@@ -5,8 +5,8 @@
 // It measures game-to-game luck only. It is not a forecast, and it never changes a score.
 import { N_COMPONENTS } from "../../lib/formula.ts";
 import type { RankCheck, SeasonBoard } from "../../lib/types.ts";
-import type { RawNight } from "./pbp.ts";
-import { todayEastern } from "./pbp.ts";
+import type { ScorableNight } from "./pbp.ts";
+import { eastern } from "./clock.ts";
 import { addUp, gameLogs, nightsAreComplete, ranks, round, scorePool, seeded, shuffled } from "./stats.ts";
 import type { GameLog } from "./stats.ts";
 
@@ -91,7 +91,7 @@ function backtest(season: string, logs: GameLog[]): RankCheck {
     random,
   );
   return {
-    measured: todayEastern(),
+    measured: eastern(new Date()).date,
     season,
     players: logs.length,
     draws: BACKTEST.draws,
@@ -105,13 +105,13 @@ function backtest(season: string, logs: GameLog[]): RankCheck {
 }
 
 /** Runs the backtest on the latest finished season with complete nightly data. */
-export function checkRanges(boards: SeasonBoard[], nights: RawNight[]): RankCheck {
+export function checkRanges(boards: SeasonBoard[], nights: ScorableNight[]): RankCheck {
   const finished = withNights(boards, nights).find((u) => !u.board.inProgress);
   if (!finished) throw new Error("no finished season with complete nightly data");
   return backtest(finished.board.season, finished.logs);
 }
 
-function withNights(boards: SeasonBoard[], nights: RawNight[]) {
+function withNights(boards: SeasonBoard[], nights: ScorableNight[]) {
   return boards.flatMap((board) => {
     const own = nights.filter((n) => n.season === board.season);
     if (own.length === 0 || !nightsAreComplete(own, board.players)) return [];
@@ -121,7 +121,7 @@ function withNights(boards: SeasonBoard[], nights: RawNight[]) {
 }
 
 /** Writes rankLow and rankHigh onto season lines, only if the stored backtest passed. */
-export function addRankRanges(boards: SeasonBoard[], nights: RawNight[], check: RankCheck) {
+export function addRankRanges(boards: SeasonBoard[], nights: ScorableNight[], check: RankCheck) {
   if (!check.shown) return;
   for (const { board, logs } of withNights(boards, nights)) {
     const ranges = middle80(redraw(logs, DRAWS, seeded(SEED)));

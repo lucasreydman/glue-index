@@ -63,8 +63,6 @@ export type SeasonBoard = {
   sd: number[];
   /** When contract data was last pulled, if this season has any. */
   salariesAsOf: string | null;
-  /** False while a season is too young for its order to mean much. */
-  settled?: boolean;
   players: Line[];
 };
 

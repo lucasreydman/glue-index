@@ -37,6 +37,8 @@ export type RawNight = {
   fields?: string[];
   players: RawPlayer[];
 };
+/** A stored night with every player's components filled in, whichever format its file is in. */
+export type ScorableNight = Omit<RawNight, "players"> & { players: (RawPlayer & { v: number[] })[] };
 export type RawSeason = {
   season: string;
   fetchedAt: string;

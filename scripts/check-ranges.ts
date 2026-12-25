@@ -3,17 +3,21 @@
 import path from "node:path";
 import type { SeasonBoard } from "../lib/types.ts";
 import { RAW, ROOT, listDirs, listJson, readJson, writeJson } from "./lib/pbp.ts";
-import type { RawNight } from "./lib/pbp.ts";
+import type { RawNight, ScorableNight } from "./lib/pbp.ts";
+import { withComponents } from "./lib/fields.ts";
 import { checkRanges } from "./lib/settled.ts";
 
 const boardDir = path.join(ROOT, "data", "site", "seasons");
 const boards: SeasonBoard[] = [];
 for (const f of (await listJson(boardDir)).reverse()) boards.push(await readJson(path.join(boardDir, f)));
 
-const nights: RawNight[] = [];
+const nights: ScorableNight[] = [];
 for (const season of await listDirs(path.join(RAW, "nights"))) {
   const dir = path.join(RAW, "nights", season);
-  for (const f of await listJson(dir)) nights.push(await readJson(path.join(dir, f)));
+  for (const f of await listJson(dir)) {
+    const night = await readJson<RawNight>(path.join(dir, f));
+    nights.push({ ...night, players: withComponents(night) });
+  }
 }
 
 const check = checkRanges(boards, nights);

@@ -1,6 +1,6 @@
 // Small numeric helpers shared by evidence.ts and settled.ts.
 import { COMPONENTS, N_COMPONENTS, USAGE_INDEX } from "../../lib/formula.ts";
-import type { RawNight } from "./pbp.ts";
+import type { ScorableNight } from "./pbp.ts";
 
 export const WEIGHTS = COMPONENTS.map((c) => c.weight);
 
@@ -74,7 +74,7 @@ export type GameLog = { games: number; rows: Float64Array };
 export const LOG_WIDTH = N_COMPONENTS + 1;
 
 /** Every game of each listed player, in date order, however short the stint. */
-export function gameLogs(nights: RawNight[], ids: string[]): GameLog[] {
+export function gameLogs(nights: ScorableNight[], ids: string[]): GameLog[] {
   const rows = new Map<string, number[]>(ids.map((id) => [id, []]));
   for (const night of nights) {
     for (const p of night.players) {
@@ -105,7 +105,7 @@ export function addUp(log: GameLog, picks: ArrayLike<number>, into: Float64Array
  * Whether the stored nights hold every game of the season's qualified players, so the season
  * can be rebuilt from them. One player in a hundred may differ, for a correction in flight.
  */
-export function nightsAreComplete(nights: RawNight[], players: { id: string; gp: number }[]): boolean {
+export function nightsAreComplete(nights: ScorableNight[], players: { id: string; gp: number }[]): boolean {
   const games = new Map<string, number>();
   for (const n of nights) for (const p of n.players) games.set(p.id, (games.get(p.id) ?? 0) + 1);
   return players.filter((p) => games.get(p.id) === p.gp).length >= 0.99 * players.length;

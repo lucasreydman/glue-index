@@ -1,7 +1,7 @@
 // Every statistic quoted on /method, computed from the same data as the boards.
 import { COMPONENTS, N_COMPONENTS, STAR_USAGE, USAGE_INDEX } from "../../lib/formula.ts";
 import type { AwardRow, Evidence, Night, RankCheck, SeasonBoard } from "../../lib/types.ts";
-import type { RawNight } from "./pbp.ts";
+import type { ScorableNight } from "./pbp.ts";
 import { WEIGHTS, addUp, corr, gameLogs, mean, nightsAreComplete, ranks, round, scorePool, seeded, shuffled } from "./stats.ts";
 
 const SEED = 2026;
@@ -31,7 +31,7 @@ export type Award = Pick<AwardRow, "season" | "id" | "name" | "source">;
 const flat = (board: SeasonBoard) => Float64Array.from(board.players.flatMap((p) => p.v));
 
 /** Season scores rebuilt from odd games only and even games only. */
-function oddEven(board: SeasonBoard, nights: RawNight[]) {
+function oddEven(board: SeasonBoard, nights: ScorableNight[]) {
   const logs = gameLogs(nights, board.players.map((p) => p.id));
   const half = (start: number) => {
     const totals = new Float64Array(logs.length * N_COMPONENTS);
@@ -138,7 +138,7 @@ function awardCheck(boards: SeasonBoard[], awards: Award[]): AwardRow[] {
 export function buildEvidence(input: {
   boards: SeasonBoard[];
   nights: Night[];
-  rawNights: RawNight[];
+  rawNights: ScorableNight[];
   awards: Award[];
   ranges: RankCheck;
 }): Evidence {

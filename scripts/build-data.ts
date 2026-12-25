@@ -24,7 +24,7 @@ import type {
   SiteIndex,
 } from "../lib/types.ts";
 import { RAW, ROOT, listDirs, listJson, readJson, writeJson } from "./lib/pbp.ts";
-import type { RawNight, RawPlayer, RawSeason } from "./lib/pbp.ts";
+import type { RawNight, RawPlayer, RawSeason, ScorableNight } from "./lib/pbp.ts";
 import { withComponents } from "./lib/fields.ts";
 import { contractKey, salaryPath } from "./lib/salaries.ts";
 import { addNightVerdicts, addPlayerVerdicts, scoreScale } from "./lib/verdicts.ts";
@@ -174,7 +174,7 @@ console.log(`seasons scored: ${boards.length} (${boards.at(-1)?.season} to ${boa
 // ---------------------------------------------------------------- nights
 
 type PoolGame = { date: string; season: string; v: number[] };
-const rawNights: (Omit<RawNight, "players"> & { players: Scored[] })[] = [];
+const rawNights: ScorableNight[] = [];
 for (const season of nightSeasonsAsc) {
   for (const date of nightDates.get(season)!) {
     const night = await readJson<RawNight>(path.join(RAW, "nights", season, `${date}.json`));
