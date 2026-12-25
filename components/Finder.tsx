@@ -115,7 +115,7 @@ export function Finder() {
     }
   };
 
-  const status = !typed || total ? "" : failed ? "Players did not load. Check your connection" : players ? "No player or team by that name" : "Loading players";
+  const status = !typed || total ? "" : failed ? "Players did not load. Check your connection" : players ? "No match. Players are scored from 2005-06 on" : "Loading players";
 
   let index = 0;
   return (

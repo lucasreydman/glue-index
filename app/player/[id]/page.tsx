@@ -63,7 +63,7 @@ function SeasonChart({ seasons }: { seasons: PlayerSeason[] }) {
 
   return (
     <div className="chart-scroll">
-      <ol className="season-chart" style={{ "--seasons": seasons.length } as CSSProperties}>
+      <ol className={`season-chart${seasons.length > 14 ? " chart-long" : ""}`} style={{ "--seasons": seasons.length } as CSSProperties}>
         {seasons.map((s) => {
           const size = Math.max(2, Math.round((Math.abs(s.glue) / span) * CHART_HEIGHT));
           const kind = `${s.glue < 0 ? "bar-down" : "bar-up"}${s.inProgress ? " bar-open" : ""}`;

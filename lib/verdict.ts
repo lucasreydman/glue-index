@@ -188,6 +188,8 @@ export type SeasonFacts = {
   season: PlayerSeason;
   /** Rank among players at STAR_USAGE or more, when this season is one of them. */
   star: { rank: number; of: number } | null;
+  /** At least half of his seasons were at STAR_USAGE or more. */
+  carried: boolean;
   /** This season's minutes, when he has some but this is an older season. */
   standing: Standing | null;
   /** The career, for a player whose last game is behind them. */
@@ -217,7 +219,7 @@ export function seasonCauses(s: PlayerSeason): { label: string; value: number }[
     .sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
 }
 
-export function seasonVerdict({ season: s, star, standing, career }: SeasonFacts): string {
+export function seasonVerdict({ season: s, star, carried, standing, career }: SeasonFacts): string {
   const when = s.inProgress ? "this season" : `in ${s.season}`;
   const first =
     s.rank === 1
@@ -244,9 +246,9 @@ export function seasonVerdict({ season: s, star, standing, career }: SeasonFacts
       star.of === 1
         ? `This was the only player at ${STAR_USAGE}% usage or more`
         : `That is ${ordinal(star.rank)} among the ${star.of} players at ${STAR_USAGE}% usage or more`;
-    if (s.glue < 0) text.push("GLUE marks down players who carry an offense, by design");
     text.splice(career ? 2 : 1, 0, among);
   }
+  if (s.glue < 0 && (star || carried)) text.push("GLUE marks down players who carry an offense, by design");
   if (standing) text.push(standingText(standing));
   return `${text.join(". ")}.`;
 }
@@ -255,11 +257,9 @@ export function seasonVerdict({ season: s, star, standing, career }: SeasonFacts
 export function lineVerdict(l: Line): string {
   const ranked = order(l.c);
   const parts: string[] = [];
-  if (l.c[ranked[0]] > 0) parts.push(`helped most by ${reasonFor(l, ranked[0])}`);
+  if (l.c[ranked[0]] > 0) parts.push(`helped most by ${rowLabel(l, ranked[0])}`);
   const worst = ranked.at(-1)!;
-  if (l.c[worst] < 0) {
-    parts.push(`hurt most by ${worst === USAGE_INDEX ? `${componentValue(worst, l.v[worst])}% usage` : reasonFor(l, worst)}`);
-  }
+  if (l.c[worst] < 0) parts.push(`hurt most by ${rowLabel(l, worst)}`);
   return parts.length > 0 ? `${capital(parts.join(", "))}.` : "";
 }
 

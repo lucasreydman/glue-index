@@ -247,7 +247,7 @@ export function BoardTable({ id, rows, kind, title, mean, sd, games, scope }: Pr
             <option value="glue">GLUE</option>
             <option value="name">Player</option>
             {kind === "season" && <option value="gp">Games played</option>}
-            <option value="min">Minutes played</option>
+            <option value="min">Minutes</option>
             {[CREDIT_INDEXES, DEBIT_INDEXES].map((side, n) => (
               <optgroup key={n} label={n === 0 ? "Credits" : "Debits"}>
                 {side.map((i) => (

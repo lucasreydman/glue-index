@@ -1561,12 +1561,13 @@ th[aria-sort] .sort {
 }
 
 .chart-card {
+  container-type: inline-size;
   padding: 24px;
 }
 
 .season-chart {
   display: grid;
-  grid-template-columns: repeat(var(--seasons), minmax(40px, 72px));
+  grid-template-columns: repeat(var(--seasons), min(72px, (100cqw - (var(--seasons) - 1) * 8px) / var(--seasons)));
   gap: 8px;
   justify-content: start;
   min-width: min-content;
@@ -1574,6 +1575,19 @@ th[aria-sort] .sort {
 
 .season-chart a {
   display: grid;
+}
+
+/* twenty seasons side by side need narrow figures */
+@media (min-width: 721px) {
+  .chart-long {
+    gap: 4px;
+    grid-template-columns: repeat(var(--seasons), calc((100cqw - (var(--seasons) - 1) * 4px) / var(--seasons)));
+  }
+
+  .chart-long .num {
+    font-family: var(--font-display), sans-serif;
+    font-size: 12px;
+  }
 }
 
 .chart-up,
@@ -3545,10 +3559,6 @@ html:has(.finder[open]) {
   }
 
   /* ten whole bars across. A shorter career gets wider ones, a longer one scrolls */
-  .chart-card {
-    container-type: inline-size;
-  }
-
   .season-chart {
     gap: 4px;
     grid-template-columns: repeat(
@@ -3716,7 +3726,7 @@ html:has(.finder[open]) {
   }
 
   .search {
-    width: 160px;
+    width: 184px;
   }
 
   /* The table folds to rank, player, score and one more column. The rest is in the ledger. */

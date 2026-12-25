@@ -193,7 +193,7 @@ for (const id of index.playerIds) {
     ["season", / in (\d{4}-\d\d)\./, (m) => m[1] === season.season && !board.inProgress],
     ["this season", / of \d+ (?:players )?this season\./, () => board.inProgress],
     ["stars", /That is (\d+)\w\w among the (\d+) players at 27% usage or more/, (m) => Number(m[2]) === stars.length && stars[Number(m[1]) - 1].id === id],
-    ["star rule", /marks down players/, () => line.v[8] >= 27 && line.glue < 0],
+    ["star rule", /marks down players/, () => line.glue < 0 && (line.v[8] >= 27 || player.seasons.filter((p) => p.v[8] >= 27).length >= player.seasons.length / 2)],
   ]);
   for (const [verb, extreme] of [["help", Math.max(...line.c)], ["hurt", Math.min(...line.c)]] as const) {
     const named = text.match(new RegExp(`(?:^|[.;] )([^.;]+?) ${verb}s? most`, "i"));

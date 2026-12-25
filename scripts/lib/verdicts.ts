@@ -100,6 +100,7 @@ export function addPlayerVerdicts(
       text: seasonVerdict({
         season,
         star: star < 0 ? null : { rank: star + 1, of: stars.length },
+        carried: f.seasons.filter((s) => s.v[USAGE_INDEX] >= STAR_USAGE).length * 2 >= f.seasons.length,
         standing,
         // Someone with no game in the newest season and none of its minutes: the career is the story.
         career:
