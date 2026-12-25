@@ -1,11 +1,13 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Sofia_Sans, Sofia_Sans_Extra_Condensed, Sometype_Mono } from "next/font/google";
 import Link from "next/link";
-import { NavLinks } from "@/components/NavLinks";
+import { Finder } from "@/components/Finder";
+import { FreshOnReturn } from "@/components/FreshOnReturn";
+import { NavLinks, TabBar } from "@/components/NavLinks";
 import { NavProgress } from "@/components/NavProgress";
 import { getIndex } from "@/lib/data";
 import { ACRONYM } from "@/lib/formula";
-import { DESCRIPTION, SITE_NAME, SITE_URL, pageMeta } from "@/lib/meta";
+import { DESCRIPTION, PAPER, SITE_NAME, SITE_URL, pageMeta } from "@/lib/meta";
 import "./globals.css";
 
 const sans = Sofia_Sans({ subsets: ["latin"], variable: "--font-sans" });
@@ -17,7 +19,12 @@ export const metadata: Metadata = {
   ...pageMeta({ title: SITE_NAME, description: DESCRIPTION }),
   metadataBase: new URL(SITE_URL),
   title: { default: SITE_NAME, template: `%s · ${SITE_NAME}` },
+  // "default" and not "black-translucent", which with viewport-fit=cover leaves a dead strip at the bottom on iOS 26.
+  appleWebApp: { title: "GLUE", statusBarStyle: "default" },
 };
+
+// Pinch zoom stays on: the tables are small print, and touch-action already stops the double-tap zoom.
+export const viewport: Viewport = { themeColor: PAPER, viewportFit: "cover" };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const index = await getIndex();
@@ -54,6 +61,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <Link href="/method">How GLUE is calculated</Link> · <a href="/feed.xml">Feed</a>
           </p>
         </footer>
+        <TabBar season={index.seasons[0]} />
+        <Finder />
+        <FreshOnReturn />
       </body>
     </html>
   );

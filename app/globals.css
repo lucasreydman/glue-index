@@ -1710,6 +1710,408 @@ th[aria-sort] .sort {
   color: var(--ink-3);
 }
 
+/* ------------------------------------------------------------ app shell: search, tab bar, touch */
+
+:root {
+  /* room the tab bar takes at the bottom of a phone screen */
+  --tabs-h: 0px;
+}
+
+body {
+  background: var(--paper);
+}
+
+/* no double-tap zoom on controls; pinch still works everywhere */
+a,
+button,
+input,
+select,
+label {
+  touch-action: manipulation;
+}
+
+.wrap {
+  padding-left: max(32px, env(safe-area-inset-left));
+  padding-right: max(32px, env(safe-area-inset-right));
+}
+
+.nav-underline {
+  view-transition-name: nav-current;
+}
+
+.find-button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  margin-left: 12px;
+  padding: 0 8px 0 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--card);
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: background-color 140ms var(--ease), color 140ms var(--ease), transform 140ms var(--ease);
+}
+
+.find-button:hover {
+  background: var(--raised);
+  color: var(--ink);
+}
+
+.find-button:active {
+  transform: scale(0.97);
+}
+
+.find-button kbd {
+  min-width: 20px;
+  margin-left: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 12px;
+  line-height: 18px;
+  text-align: center;
+}
+
+.tab-bar {
+  display: none;
+}
+
+.finder {
+  width: min(560px, calc(100vw - 32px));
+  max-width: none;
+  max-height: none;
+  margin: 12vh auto 0;
+  padding: 0;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-card);
+  background: var(--card);
+  color: var(--ink);
+  overflow: hidden;
+}
+
+.finder[open] {
+  animation: arrive 200ms var(--ease);
+}
+
+.finder::backdrop {
+  background: rgb(20 32 27 / 0.4);
+}
+
+.finder-box {
+  display: flex;
+  flex-direction: column;
+  max-height: min(560px, 76vh);
+}
+
+.finder-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+  height: 56px;
+  padding-left: 16px;
+  border-bottom: 1px solid var(--line-strong);
+  color: var(--ink-3);
+}
+
+.finder-bar input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  outline: none;
+  color: var(--ink);
+  font-size: 18px;
+}
+
+.finder-bar input::placeholder {
+  color: var(--ink-3);
+}
+
+.finder-close {
+  height: 100%;
+  padding: 0 16px;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.finder-close:hover {
+  color: var(--ink);
+}
+
+.finder-close:focus-visible {
+  outline-offset: -4px;
+}
+
+.finder-status:not(:empty) {
+  padding: 16px;
+  color: var(--ink-2);
+}
+
+.finder-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.finder-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 40px;
+  padding-left: 16px;
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.finder-title button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 0;
+  background: none;
+  color: var(--ink-2);
+  cursor: pointer;
+}
+
+.finder-title button:hover {
+  color: var(--ink);
+}
+
+.finder-hit {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 52px;
+  padding: 4px 16px;
+}
+
+/* the highlighter marks the row Enter will open */
+.finder-hit[aria-selected="true"] {
+  background: var(--raised);
+  box-shadow: inset 4px 0 var(--mark);
+}
+
+.finder-logo {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+}
+
+.finder-name {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.finder-team {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--ink-3);
+}
+
+/* Like the header, the tab bar stands still while pages change. */
+::view-transition-group(tab-bar) {
+  animation: none;
+  z-index: 100;
+}
+
+::view-transition-old(tab-bar) {
+  display: none;
+}
+
+::view-transition-new(tab-bar) {
+  animation: none;
+}
+
+@media (max-width: 1080px) {
+  .site-header .brand-sub {
+    display: none;
+  }
+}
+
+/* iOS zooms the page into any field with smaller type */
+@media (pointer: coarse) {
+  .search input,
+  .select select,
+  .sort-select select {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 720px) {
+  :root {
+    /* the home indicator needs the lowest 13px of the inset, not all 34 */
+    --tabs-pad: max(0px, env(safe-area-inset-bottom) - 10px);
+    --tabs-h: calc(52px + var(--tabs-pad));
+  }
+
+  html {
+    scroll-padding-bottom: calc(var(--tabs-h) + 8px);
+  }
+
+  body {
+    padding-bottom: var(--tabs-h);
+  }
+
+  .wrap {
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+  }
+
+  /* tables and the scores strip scroll inside themselves; the page never does */
+  .main {
+    overflow-x: clip;
+  }
+
+  .site-header {
+    z-index: 5;
+  }
+
+  .site-header-inner {
+    height: 48px;
+  }
+
+  .brand {
+    height: 44px;
+  }
+
+  .nav-tabbed,
+  .find-button {
+    display: none;
+  }
+
+  .nav-link {
+    height: 44px;
+    margin-right: -8px;
+  }
+
+  .site-header .nav-underline {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    view-transition-name: none;
+  }
+
+  /* the header may be scrolled away, so the progress line runs along the tab bar */
+  .nav-progress {
+    position: fixed;
+    bottom: var(--tabs-h);
+  }
+
+  .tab-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 5;
+    display: flex;
+    height: var(--tabs-h);
+    padding: 0 max(4px, env(safe-area-inset-right)) var(--tabs-pad) max(4px, env(safe-area-inset-left));
+    background: var(--card);
+    box-shadow: 0 -1px var(--line-strong);
+    view-transition-name: tab-bar;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .tab {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--ink-3);
+    font-size: 12px;
+    line-height: 16px;
+    -webkit-tap-highlight-color: transparent;
+    -webkit-touch-callout: none;
+  }
+
+  .tab svg {
+    transition: transform 140ms var(--ease);
+  }
+
+  .tab:active svg {
+    transform: scale(0.9);
+  }
+
+  .tab:focus-visible {
+    outline-offset: -4px;
+  }
+
+  .tab[aria-current="page"] {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .tab-mark {
+    position: absolute;
+    top: 0;
+    left: 12px;
+    right: 12px;
+    height: 3px;
+    background: var(--ink);
+    view-transition-name: nav-current;
+  }
+}
+
+/* Phones either way up: search takes the whole screen above the keyboard. */
+@media (max-width: 720px), (max-height: 500px) {
+  .finder {
+    top: var(--view-top, 0px);
+    bottom: auto;
+    width: 100%;
+    height: var(--view-h, 100dvh);
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .finder-box {
+    height: 100%;
+    max-height: none;
+    padding-top: env(safe-area-inset-top);
+  }
+
+  .finder-list {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  /* a drag past the end of the results must not move the page behind them */
+  html:has(.finder[open]) {
+    overflow: hidden;
+  }
+}
+
+/* An installed iPhone app can report no inset at all: keep the tabs out of the rounded corners anyway. */
+@supports (-webkit-touch-callout: none) {
+  @media (max-width: 720px) and (display-mode: standalone) {
+    :root {
+      --tabs-pad: max(24px, env(safe-area-inset-bottom) - 10px);
+    }
+  }
+}
+
 /* ------------------------------------------------------------ small screens */
 
 @media (max-width: 960px) {
@@ -1724,21 +2126,9 @@ th[aria-sort] .sort {
 }
 
 @media (max-width: 720px) {
-  .wrap {
-    padding: 0 16px;
-  }
-
-  .brand-sub {
-    display: none;
-  }
-
   /* phrases may break on a phone, where one can be wider than the screen */
   .page-sub .nowrap {
     white-space: normal;
-  }
-
-  .nav-link {
-    padding: 0 8px;
   }
 
   .main {
@@ -1934,11 +2324,6 @@ th[aria-sort] .sort {
 }
 
 @media (max-width: 380px) {
-  /* no room for the wordmark beside four links: the mark stands alone */
-  .brand-name {
-    display: none;
-  }
-
   .search {
     width: auto;
     min-width: 0;
