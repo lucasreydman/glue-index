@@ -15,7 +15,8 @@ type Props = {
   kind: "night" | "season";
   runnersTitle: string;
   mean: number[];
-  scope: Scope;
+  /** The board the leader's score can be shared from. */
+  scope?: Scope;
   /** What the leader did, in words. */
   verdict?: ReactNode;
 };
@@ -76,9 +77,11 @@ export function Lead({ lines, kind, runnersTitle, mean, scope, verdict }: Props)
         </p>
         {verdict}
         <Ledger v={first.v} c={first.c} glue={first.glue} mean={mean} />
-        <div className="actions">
-          <ShareButton {...shareLink(scope, first)} />
-        </div>
+        {scope && (
+          <div className="actions">
+            <ShareButton {...shareLink(scope, first)} />
+          </div>
+        )}
       </article>
 
       <div className="runners">

@@ -5,6 +5,7 @@ import path from "node:path";
 import { ImageResponse } from "next/og";
 import { signed } from "./format";
 import { ACRONYM } from "./formula";
+import { SITE_URL } from "./meta";
 import { ogFace } from "./og-face";
 
 /** A link preview. */
@@ -13,7 +14,7 @@ const WIDE = { width: 1200, height: 630 };
 export const TALL = { width: 1080, height: 1350 };
 
 const PAPER = "#eef1ea";
-const INK = "#14201b";
+export const INK = "#14201b";
 export const INK_2 = "#45544c";
 export const LINE = "rgba(20, 32, 27, 0.24)";
 export const CREDIT = "#1b5e4b";
@@ -123,6 +124,15 @@ export function Marked({ children, size, on = true }: { children: string; size: 
       )}
       <span style={{ fontFamily: "Display", fontSize: size, lineHeight: 1, whiteSpace: "nowrap" }}>{children}</span>
     </div>
+  );
+}
+
+/** The page's address along the bottom of a card that travels without its link. */
+export function SentFrom({ path }: { path: string }) {
+  return (
+    <span style={{ marginTop: "auto", fontFamily: "Mono", fontSize: 24, color: INK_2 }}>
+      {`${new URL(SITE_URL).host}${path}`}
+    </span>
   );
 }
 
