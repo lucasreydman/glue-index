@@ -1431,6 +1431,40 @@ th[aria-sort] .sort {
 
 /* ------------------------------------------------------------ method */
 
+.head-note {
+  max-width: 44rem;
+  margin: -8px 0 24px;
+  color: var(--ink-2);
+}
+
+.head-note a {
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+
+.prose .contents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+
+.prose .contents li {
+  padding-left: 0;
+}
+
+.prose .contents li::before {
+  content: none;
+}
+
+.award-table {
+  max-width: 44rem;
+}
+
+.prose h2[id] {
+  scroll-margin-top: 24px;
+}
+
 .prose {
   max-width: 44rem;
 }

@@ -77,7 +77,7 @@ export const COMPONENTS: readonly Component[] = [
     weight: 0.4,
     side: "credit",
     source: "Loose Ball Fouls Drawn",
-    why: "Winning the scrum. Trimmed because it tracks offensive rebounding (r = 0.78)",
+    why: "Winning the scrum. Trimmed because it tracks offensive rebounding",
   },
   {
     key: "lto",

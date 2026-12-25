@@ -19,6 +19,7 @@ import type {
   PlayerFile,
   PlayerGame,
   PlayerSeason,
+  RankCheck,
   SeasonBoard,
   SiteIndex,
 } from "../lib/types.ts";
@@ -27,6 +28,9 @@ import type { RawNight, RawPlayer, RawSeason } from "./lib/pbp.ts";
 import { withComponents } from "./lib/fields.ts";
 import { contractKey, salaryPath } from "./lib/salaries.ts";
 import { addNightVerdicts, addPlayerVerdicts, scoreScale } from "./lib/verdicts.ts";
+import { buildEvidence } from "./lib/evidence.ts";
+import type { Award } from "./lib/evidence.ts";
+import { addRankRanges } from "./lib/settled.ts";
 import type { RawSalaries } from "./lib/salaries.ts";
 import { existsSync } from "node:fs";
 
@@ -251,6 +255,13 @@ for (const raw of rawNights) {
 }
 console.log(`nights scored: ${nights.length}, qualified player-games: ${pool.length}`);
 
+// ---------------------------------------------------------------- evidence for /method, and rank ranges
+
+const ranges = await readJson<RankCheck>(path.join(ROOT, "data", "rank-check.json"));
+addRankRanges(boards, rawNights, ranges);
+const awards = await readJson<Award[]>(path.join(ROOT, "data", "hustle-award.json"));
+const evidence = buildEvidence({ boards, nights, rawNights, awards, ranges });
+
 // ---------------------------------------------------------------- players and careers
 
 const files = new Map<string, PlayerFile>();
@@ -335,6 +346,7 @@ const index: SiteIndex = {
 
 await writeJson(path.join(SITE, "index.json"), index);
 await writeJson(path.join(SITE, "careers.json"), careers);
+await writeJson(path.join(SITE, "evidence.json"), evidence);
 for (const b of boards) {
   await writeJson(path.join(SITE, "seasons", `${b.season}.json`), b);
   await writeJson(path.join(PUBLIC, `season-${b.season}.json`), b);
