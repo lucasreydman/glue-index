@@ -66,10 +66,14 @@ export function parseSlate(day: EspnDay, date: string): Slate {
 }
 
 /** The same games with their tip times, in order. */
-export const parseSchedule = (day: EspnDay, date: string): ScheduledGame[] =>
-  parseGames(day, date)
+export function parseSchedule(day: EspnDay, date: string): ScheduledGame[] {
+  const games = parseGames(day, date);
+  // Without the calendar an empty answer proves nothing, and saving it would wipe the day's games.
+  if (day.events?.length === 0 && !day.leagues?.[0]?.calendar) throw new Error("no events and no calendar");
+  return games
     .map(({ matchup, tip }) => ({ date, ...matchup, ...(tip && { tip: new Date(tip).toISOString() }) }))
     .sort((a, b) => (a.tip ?? "9").localeCompare(b.tip ?? "9") || a.home.localeCompare(b.home));
+}
 
 async function fetchDay(date: string): Promise<EspnDay> {
   const res = await fetch(`${URL}?dates=${date.replaceAll("-", "")}`, { signal: AbortSignal.timeout(20_000) });
