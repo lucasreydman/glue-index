@@ -676,7 +676,8 @@ a.step:active,
 }
 
 .ledger-row {
-  height: 32px;
+  min-height: 32px;
+  overflow: hidden;
   border-bottom: 1px solid var(--line);
   color: var(--ink-2);
 }
@@ -698,8 +699,8 @@ a.step:active,
   content: "";
   position: absolute;
   left: 50%;
-  top: -12px;
-  bottom: -12px;
+  top: -16px;
+  bottom: -16px;
   width: 1px;
   background: var(--line-strong);
 }
@@ -1453,6 +1454,12 @@ th[aria-sort] .sort {
 
   .ledger-axis {
     visibility: hidden;
+  }
+
+  /* a label that needs two lines gets a taller row */
+  .ledger-row {
+    padding: 4px 0;
+    line-height: 16px;
   }
 
   .runner {
