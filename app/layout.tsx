@@ -51,7 +51,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             affiliated with the NBA.
           </p>
           <p>
-            <Link href="/method">How GLUE is calculated</Link> · <a href="/feed.xml">Feed</a>
+            <Link href="/teams">All teams</Link> · <Link href="/method">How GLUE is calculated</Link> · <a href="/feed.xml">Feed</a>
           </p>
         </footer>
       </body>

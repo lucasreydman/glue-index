@@ -1710,6 +1710,310 @@ th[aria-sort] .sort {
   color: var(--ink-3);
 }
 
+/* ------------------------------------------------------------ teams */
+
+.team-links {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  vertical-align: bottom;
+}
+
+.team-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 0;
+}
+
+/* a logo on its own is a button-sized target */
+.team-link-logo {
+  width: 36px;
+  height: 36px;
+  justify-content: center;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-control);
+  background: var(--card);
+  transition: background-color 140ms var(--ease);
+}
+
+.team-link-logo:hover {
+  background: var(--raised);
+}
+
+.chip-teams {
+  display: flex;
+  gap: 8px;
+}
+
+.board-tools:has(.chip-teams) .chip {
+  margin-right: 0;
+}
+
+.chip-teams {
+  margin-right: auto;
+}
+
+.team-all {
+  display: inline-block;
+  padding: 8px 0;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+
+.team-title {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+
+.team-title .page-title {
+  margin-top: 0;
+}
+
+.team-best {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex: none;
+}
+
+.team-actions {
+  margin-top: 16px;
+}
+
+.team-split {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  gap: 32px 48px;
+  align-items: start;
+}
+
+.roster,
+.last-lines {
+  margin-top: 8px;
+  border-top: 1px solid var(--line-strong);
+}
+
+.roster li {
+  display: grid;
+  grid-template-columns: 1.25rem 44px minmax(0, 1fr) auto 96px 3.5rem;
+  align-items: center;
+  gap: 0 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.roster-who {
+  display: grid;
+  line-height: 20px;
+}
+
+.roster-who a {
+  justify-self: start;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-underline-offset: 3px;
+}
+
+.roster-who a:hover {
+  text-decoration-color: var(--ink);
+}
+
+.roster-form {
+  font-size: 13px;
+  color: var(--ink-3);
+}
+
+.last-score {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 32px;
+  margin-top: 8px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line-strong);
+  font-family: var(--font-display), sans-serif;
+  font-size: 32px;
+  line-height: 36px;
+  color: var(--ink-3);
+}
+
+.last-score > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.last-score b {
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--line-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+}
+
+.last-score:hover b {
+  text-decoration-color: currentColor;
+}
+
+.last-score .won {
+  color: var(--ink);
+}
+
+.last-lines {
+  margin-top: 0;
+}
+
+.last-lines a {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto 3.5rem;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+
+.last-lines .runner-score {
+  padding: 0;
+}
+
+.last-lines a:hover .runner-score {
+  text-decoration-color: currentColor;
+}
+
+.recent-best {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.recent-best a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 8px;
+  height: 100%;
+  padding: 12px;
+  align-content: start;
+  transition: background-color 140ms var(--ease);
+}
+
+.recent-best a:hover,
+.teams a:hover {
+  background: var(--raised);
+}
+
+.recent-best .meta,
+.recent-best .recent-name,
+.recent-best .runner-team {
+  grid-column: 1 / -1;
+}
+
+.recent-score {
+  justify-self: end;
+  font-family: var(--font-display), sans-serif;
+  font-size: 36px;
+  line-height: 36px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.recent-name {
+  font-weight: 500;
+  line-height: 20px;
+}
+
+.teams {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 48px;
+  border-top: 1px solid var(--line-strong);
+}
+
+.teams a {
+  display: grid;
+  grid-template-columns: 1.25rem 52px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  transition: background-color 140ms var(--ease);
+}
+
+.teams-who {
+  display: grid;
+  gap: 4px;
+}
+
+.teams-name {
+  font-family: var(--font-display), sans-serif;
+  font-size: 28px;
+  line-height: 28px;
+  font-weight: 500;
+}
+
+.teams-best {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--ink-2);
+}
+
+@media (max-width: 960px) {
+  .team-split,
+  .teams {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .recent-best {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 720px) {
+  .team-title {
+    gap: 12px;
+  }
+
+  .team-title .team-logo {
+    width: 80px;
+    height: 80px;
+  }
+
+  /* the strip goes, and the last ten moves under the name */
+  .roster li {
+    grid-template-columns: 1.25rem 44px minmax(0, 1fr) 3.5rem;
+  }
+
+  .roster .strip {
+    display: none;
+  }
+
+  .roster-form {
+    grid-column: 3;
+    grid-row: 2;
+  }
+
+  .roster .runner-score {
+    grid-column: 4;
+    grid-row: 1 / span 2;
+  }
+
+  .team-best {
+    display: none;
+  }
+
+  .teams a {
+    gap: 12px;
+  }
+}
+
 /* ------------------------------------------------------------ small screens */
 
 @media (max-width: 960px) {

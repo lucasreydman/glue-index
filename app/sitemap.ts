@@ -1,5 +1,5 @@
 import type { MetadataRoute } from "next";
-import { getIndex, getPlayer, getSeason } from "@/lib/data";
+import { getIndex, getPlayer, getSeason, getTeams } from "@/lib/data";
 import { SITE_URL } from "@/lib/meta";
 
 /** Dates come from the games and never from the build, so the same data gives the same file. */
@@ -22,10 +22,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     [...index.playerIds].sort().map(async (id) => at(`/player/${id}`, (await getPlayer(id)).games.at(-1)?.date)),
   );
 
+  const { teams } = await getTeams();
+
   return [
     at("/", index.latest),
     at("/careers"),
     at("/method"),
+    at("/teams", index.latest),
+    ...teams.map((t) => t.code).sort().map((code) => at(`/team/${code}`, teams.find((t) => t.code === code)!.last)),
     ...seasons.flat(),
     ...[...index.nights].reverse().map((date) => at(`/night/${date}`, date)),
     ...players,
