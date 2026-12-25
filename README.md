@@ -33,6 +33,7 @@ pbpstats.com ──▶ scripts/fetch.ts ──▶ data/raw/        (committed)
 | --- | --- |
 | `pnpm dev` | Run the site locally (run `pnpm data` first) |
 | `pnpm data` | Score `data/raw` into `data/site` and `public/data` |
+| `node scripts/check-verdicts.ts` | Derive every number in the generated sentences again (run `pnpm data` first) |
 | `pnpm build` | `pnpm data`, then build the static site |
 | `pnpm nightly` | What the cron job runs: pull new nights and the current season |
 | `node scripts/fetch.ts nights 2025-26` | Backfill every night of a season. Resumable |
@@ -45,5 +46,7 @@ Requires Node 24 or later, which runs the TypeScript scripts directly.
 - `/data/latest.json`: the most recent night
 - `/data/glue-YYYY-MM-DD.json`: any scored night
 - `/data/season-YYYY-YY.json`: a season leaderboard
+
+`/feed.xml` is an Atom feed of the last 30 complete nights.
 
 Data from [pbpstats.com](https://www.pbpstats.com). Not affiliated with the NBA.

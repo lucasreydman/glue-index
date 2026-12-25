@@ -27,10 +27,22 @@ export type Line = {
 
 export type Baseline = { games: number; from: string; to: string; mean: number[]; sd: number[] };
 
+/** The generated words for a night (lib/verdict.ts), built only from nights up to that date. */
+export type NightVerdict = {
+  text: string;
+  /** The winner's two largest contributions, in plain words. */
+  reasons: string[];
+  /** A game was still missing, so the winner can change and no records are claimed. */
+  provisional: boolean;
+};
+
 export type Night = {
   date: string;
   season: string;
   games: Game[];
+  /** Games on the schedule that the source has not processed yet. */
+  missing?: { home: string; away: string }[];
+  verdict?: NightVerdict;
   baseline: Baseline;
   players: Line[];
 };
@@ -77,9 +89,17 @@ export type CareerRow = {
   teams: string[];
 };
 
+/** The generated words for a player's current or most recent qualified season. */
+export type PlayerVerdict = {
+  text: string;
+  /** Players in that season with a score above zero, for the rank bar. Null without a qualified season. */
+  above: number | null;
+};
+
 export type PlayerFile = {
   id: string;
   name: string;
+  verdict?: PlayerVerdict;
   career: CareerRow | null;
   seasons: PlayerSeason[];
   games: PlayerGame[];
@@ -87,6 +107,10 @@ export type PlayerFile = {
 
 export type SiteIndex = {
   generatedAt: string;
+  /** When the newest season's totals were last pulled from the source. */
+  updatedAt: string;
+  /** What scores look like across every stored night, quoted on /method. */
+  scale?: { from: string; games: number; median: number; p90: number; p99: number; medianWinner: number };
   latest: string;
   /** Scored seasons, newest first. */
   seasons: string[];

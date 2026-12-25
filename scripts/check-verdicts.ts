@@ -1,0 +1,163 @@
+// Reads every generated verdict back and derives each number in it again, straight from the
+// scored nights and seasons and without using lib/verdict.ts. Run after build-data.ts:
+//   node scripts/check-verdicts.ts
+import path from "node:path";
+import type { Line, Night, PlayerFile, SeasonBoard, SiteIndex } from "../lib/types.ts";
+import { ROOT, readJson } from "./lib/pbp.ts";
+
+const SITE = path.join(ROOT, "data", "site");
+const index = await readJson<SiteIndex>(path.join(SITE, "index.json"));
+const nights = await Promise.all(index.nights.map((d) => readJson<Night>(path.join(SITE, "nights", `${d}.json`))));
+
+let checked = 0;
+const failures: string[] = [];
+const number = (s: string) => Number(s.replace(/,/g, "").replace("−", "-").replace("+", ""));
+
+function verify(where: string, text: string, claims: [string, RegExp, (m: RegExpMatchArray) => boolean][]): number {
+  let used = 0;
+  for (const [what, pattern, holds] of claims) {
+    const m = text.match(pattern);
+    if (!m) continue;
+    used++;
+    checked++;
+    if (!holds(m)) failures.push(`${where}: ${what} in "${text}"`);
+  }
+  return used;
+}
+
+// Phrase in the sentence, column in the data. Longer phrases first: "offensive foul" is part of three of them.
+const COLUMN: [RegExp, number][] = [
+  [/([\d]+|no) offensive fouls? drawn/, 2],
+  [/([\d]+|no) offensive fouls? committed/, 10],
+  [/([\d]+|no) offensive rebounds?/, 3],
+  [/([\d]+|no) loose ball fouls? drawn/, 6],
+  [/([\d]+|no) loose ball fouls? committed/, 13],
+  [/([\d]+|no) recovered blocks?/, 1],
+  [/([\d]+|no) steals?/, 0],
+  [/([\d]+|no) threes?/, 4],
+  [/([\d]+|no) free throws?/, 5],
+  [/([\d]+|no) missed free throws?/, 11],
+  [/([\d]+|no) live-ball turnovers?/, 7],
+  [/([\d]+|no) bad fouls?/, 9],
+  [/([\d]+|no) shots? sent back/, 12],
+];
+
+nights.forEach((night, i) => {
+  const text = night.verdict?.text ?? "";
+  const [first, second] = night.players;
+  if (/undefined|NaN|null|Infinity|  /.test(text) || !text.endsWith(".")) failures.push(`${night.date}: broken text "${text}"`);
+  if (!text.startsWith(first.name)) failures.push(`${night.date}: does not name the winner`);
+
+  const before = nights.slice(0, i);
+  const soFar = nights.slice(0, i + 1);
+  const all = soFar.flatMap((n) => n.players);
+  const reached = all.filter((l) => l.glue >= first.glue).length;
+  const complete = before.filter((n) => !n.missing?.length);
+  const inSeason = complete.filter((n) => n.season === night.season);
+  const window = (text.includes("this season") && !text.includes("since") ? inSeason : inSeason.length >= 8 ? inSeason : complete).map(
+    (n) => n.players[0].glue,
+  );
+  const less = window.filter((x) => x < first.glue).length;
+  const sorted = [...window].sort((a, b) => a - b);
+  const mid = (sorted[Math.floor((sorted.length - 1) / 2)] + sorted[Math.ceil((sorted.length - 1) / 2)]) / 2;
+  const wins = new Map<string, number>();
+  for (const n of [...inSeason, night]) {
+    for (const l of n.players) if (l.glue === n.players[0].glue) wins.set(l.id, (wins.get(l.id) ?? 0) + 1);
+  }
+  const mine = wins.get(first.id)!;
+  const others = Math.max(0, ...[...wins].filter(([id]) => id !== first.id).map(([, n]) => n));
+  const games = soFar.filter((n) => n.season === night.season).flatMap((n) => n.players.filter((l) => l.id === first.id));
+  const gap = (first.glue - second.glue).toFixed(2);
+
+  const claims = verify(night.date, text, [
+    ["score", /(?:^|\. |reached )([+−]\d+\.\d\d)(?:,|\.| was| would)/, (m) => number(m[1]) === first.glue],
+    ["gap", / by (?:a clear )?([\d.]+)(?:,| for)/, (m) => m[1] === gap],
+    ["close", /edged (.+?) by/, (m) => m[1] === second.name && Number(gap) < 0.5 && Number(gap) > 0],
+    ["usage", /([\d.]+)% usage/, (m) => Number(m[1]) === Number(first.v[8].toFixed(1))],
+    ["reached", /Only ([\d,]+) of ([\d,]+) player-games/, (m) => number(m[1]) === reached && number(m[2]) === all.length],
+    ["record", /highest of ([\d,]+) player-games/, (m) => number(m[1]) === all.length && reached === 1],
+    ["early place", /was the (?:(\d+)\w\w )?highest score in the first (\d+) nights/, (m) => Number(m[1] ?? 1) === reached && Number(m[2]) === i + 1],
+    ["low", /: (\d+) of (\d+) earlier nights/, (m) => Number(m[1]) === less && Number(m[2]) === window.length],
+    ["high", /won (\d+) of the (\d+) earlier nights/, (m) => Number(m[1]) === less && Number(m[2]) === window.length],
+    ["lowest", /lowest winning score in (\d+) nights/, (m) => less === 0 && Number(m[1]) === window.length + 1],
+    ["median", /the median .* was ([+−]\d+\.\d\d)/, (m) => m[1] === `+${mid.toFixed(2)}`],
+    ["slate", /night of (\d+) games?/, (m) => Number(m[1]) === night.games.length],
+    ["wins", /an? (\d+)\w\w nightly win/, (m) => Number(m[1]) === mine],
+    ["most wins", /more than anyone else/, () => mine > others],
+    ["level", /level with the most/, () => mine === others],
+    ["points", /took only (\d+) points?/, (m) => Number(m[1]) === first.pts],
+    ["no points", /took no points/, () => first.pts === 0],
+    ["season high", /season high, (\d+) games in/, (m) => Number(m[1]) === games.length && games.every((l: Line) => l.glue <= first.glue)],
+  ]);
+  if (!night.missing?.length && claims < 2) failures.push(`${night.date}: too few checkable claims "${text}"`);
+
+  let rest = text;
+  let events = 0;
+  for (const [pattern, column] of COLUMN) {
+    const m = rest.match(pattern);
+    if (!m) continue;
+    events++;
+    checked++;
+    if ((m[1] === "no" ? 0 : Number(m[1])) !== first.v[column]) failures.push(`${night.date}: ${m[0]} but data has ${first.v[column]}`);
+    rest = rest.replace(m[0], "");
+  }
+  if (events === 0) failures.push(`${night.date}: no reason given "${text}"`);
+  // the coverage window it states is the one the data has
+  const since = text.match(/since (\w+ \d{4})/);
+  const from = new Date(`${nights[0].date}T00:00:00Z`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+  if (since && since[1] !== from) failures.push(`${night.date}: window ${since[1]}`);
+});
+
+// The season names of the columns, in order.
+const NAMES = [
+  "steals", "recovered blocks", "offensive fouls drawn", "offensive rebounds", "threes", "free throws",
+  "loose ball fouls drawn", "live-ball turnovers", "usage", "bad fouls", "offensive fouls committed",
+  "missed free throws", "shots sent back", "loose ball fouls committed",
+];
+const boards = new Map<string, SeasonBoard>();
+for (const s of index.seasons) boards.set(s, await readJson<SeasonBoard>(path.join(SITE, "seasons", `${s}.json`)));
+
+for (const id of index.playerIds) {
+  const player = await readJson<PlayerFile>(path.join(SITE, "players", `${id}.json`));
+  const text = player.verdict?.text ?? "";
+  const where = `player ${id} ${player.name}`;
+  if (/undefined|NaN|null|Infinity|  /.test(text) || !text.endsWith(".")) failures.push(`${where}: broken text "${text}"`);
+  const season = player.seasons.at(-1);
+  if (!season) {
+    const best = [...player.games].sort((a, b) => b.glue - a.glue)[0];
+    const n = verify(where, text, [
+      ["best", /([+−]?[\d.]+) on (\w+ \d+, \d+), ([\d,]+)\w\w of (\d+)/, (m) => number(m[1]) === best.glue && number(m[3]) === best.rank && Number(m[4]) === best.of],
+      ["games", /best of (\d+) games/, (m) => Number(m[1]) === player.games.length],
+    ]);
+    if (n === 0) failures.push(`${where}: nothing to check "${text}"`);
+    continue;
+  }
+  const board = boards.get(season.season)!;
+  const line = board.players.find((l) => l.id === id)!;
+  const place = board.players.filter((l) => l.glue > line.glue).length + 1;
+  const ties = board.players.filter((l) => l.glue === line.glue).length;
+  const stars = board.players.filter((l) => l.v[8] >= 27);
+  const n = verify(where, text, [
+    ["rank", /, (\d+)\w\w of (\d+)/, (m) => Number(m[1]) >= place && Number(m[1]) < place + ties && Number(m[2]) === board.players.length],
+    ["first", /^The highest GLUE of (\d+)/, (m) => place === 1 && Number(m[1]) === board.players.length],
+    ["season", / in (\d{4}-\d\d)[,.]/, (m) => m[1] === season.season && !board.inProgress],
+    ["this season", /^[^.]+ this season[,.]/, () => board.inProgress],
+    ["above", /^Above/, () => line.glue > 0],
+    ["below", /^Below/, () => line.glue < 0],
+    ["average", /^About average/, () => Math.abs(line.glue) < 0.5],
+    ["stars", /Among the (\d+) players at 27% usage or more, this ranks (\d+)/, (m) => Number(m[1]) === stars.length && stars[Number(m[2]) - 1].id === id],
+    ["star rule", /marks down players/, () => line.v[8] >= 27 && line.glue < 0],
+  ]);
+  for (const [verb, extreme] of [["help", Math.max(...line.c)], ["cost", Math.min(...line.c)]] as const) {
+    const named = text.match(new RegExp(`(?:^|[.;] )([^.;]+?) ${verb}s? most`, "i"));
+    if (!named) continue;
+    checked++;
+    const lead = named[1].split(" and ")[0].toLowerCase().replace(/^(few|low) /, "");
+    if (line.c[NAMES.indexOf(lead)] !== extreme) failures.push(`${where}: "${lead}" is not what ${verb}s most`);
+  }
+  if (n < 2) failures.push(`${where}: too few checkable claims "${text}"`);
+}
+
+for (const f of failures.slice(0, 40)) console.error(f);
+console.log(`${checked} figures checked in ${nights.length} night and ${index.playerIds.length} player verdicts, ${failures.length} wrong`);
+process.exit(failures.length ? 1 : 0);
