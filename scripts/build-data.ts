@@ -387,4 +387,11 @@ for (const f of files.values()) await writeJson(path.join(SITE, "players", `${f.
 
 await writeTeams(SITE, boards[0], nights);
 
+
+// Every /night/DATE/x and /season/S/x that exists, for proxy.ts.
+await writeJson(path.join(SITE, "scored.json"), Object.fromEntries([
+  ...nights.map((n) => [n.date, n.players.map((l) => l.id)]),
+  ...boards.map((b) => [b.season, ["stars", ...(b.salariesAsOf ? ["value"] : []), ...b.players.map((l) => l.id)]]),
+]));
+
 console.log(`players: ${files.size}, careers: ${careers.length}, latest night: ${index.latest}`);

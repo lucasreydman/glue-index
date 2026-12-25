@@ -23,7 +23,8 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # First, because proxy.ts imports a file it writes
+      - run: pnpm data
       - run: pnpm typecheck
       - run: pnpm lint
       - run: pnpm test
-      - run: pnpm data

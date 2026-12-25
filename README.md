@@ -51,7 +51,7 @@ pbpstats.com ──▶ scripts/fetch.ts ──▶ data/raw/        (committed)
 | `pnpm build` | `pnpm data`, then build the static site |
 | `pnpm nightly` | What the cron job runs, once and without publishing |
 | `pnpm test` | Run the nightly job against made-up sources |
-| `pnpm typecheck` | Type check, with Next.js route types generated first |
+| `pnpm typecheck` | Type check (run `pnpm data` first), with Next.js route types generated first |
 | `node scripts/fetch.ts sync 2025-26` | Repair or backfill any night of a season. Resumable |
 | `node scripts/fetch.ts sync 2025-26 --force` | Pull every night of a season again. Slow, one request per date |
 | `node scripts/fetch.ts seasons 2005-06 2026-27` | Refresh season totals for a range |
