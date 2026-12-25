@@ -1,16 +1,18 @@
 import Link from "next/link";
-import { getIndex, getNight } from "@/lib/data";
+import { getForm, getIndex, getNight, getSeason } from "@/lib/data";
 import { count, dateRange, easternDate, easternTime, longDate } from "@/lib/format";
 import { Board } from "./Board";
 import { TeamLogo } from "./Face";
 import { GlueLine } from "./GlueLine";
-import { OffNightForm } from "./OffNightForm";
+import { HomeKicker, OffNightForm } from "./OffNightForm";
 import { Page } from "./Page";
 import { DateNav } from "./Pickers";
 import { Verdict } from "./Verdict";
 
 export async function NightView({ date, home = false }: { date: string; home?: boolean }) {
   const [night, index] = await Promise.all([getNight(date), getIndex()]);
+  const newest = home && (await getSeason(index.seasons[0]));
+  const over = newest && newest.season === night.season && !newest.inProgress;
   const year = date.slice(0, 4);
   const { games, players, baseline } = night;
   const missing = night.missing?.length ?? 0;
@@ -21,7 +23,7 @@ export async function NightView({ date, home = false }: { date: string; home?: b
     <Page id={`night-${date}`}>
       <header className="page-head">
         <div>
-          <p className="meta">Glue guys of the night</p>
+          <p className="meta">{home ? <HomeKicker latest={date} over={!!over} /> : "Glue guys of the night"}</p>
           <h1 className="page-title">
             {weekday},{" "}
             <span className="nowrap">
@@ -72,7 +74,7 @@ export async function NightView({ date, home = false }: { date: string; home?: b
           kind="night"
           runnersTitle="Next nine"
           tableTitle="Full slate"
-          between={home && <OffNightForm latest={date} empty={games.length === 0} />}
+          between={home && (await getForm()) && <OffNightForm latest={date} empty={games.length === 0} />}
           verdict={night.verdict && <Verdict text={night.verdict.text} />}
         />
       </div>
