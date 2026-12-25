@@ -16,15 +16,15 @@ function yesterday(): string {
   return today.toISOString().slice(0, 10);
 }
 
-/** The line above the date on home, which says so when the last games are not recent. */
+/** The line above the date on home, which says so when the last games are not recent. Short, or it runs under the buttons on a phone. */
 export function HomeKicker({ latest, over }: { latest: string; over: boolean }) {
   const quiet = useSyncExternalStore(
     never,
     () => Date.parse(easternDate(new Date())) - Date.parse(latest) > QUIET_DAYS * 86_400_000,
     () => false,
   );
-  if (over) return "The regular season is over. These were its last games";
-  return quiet ? "No games since. These were the last ones" : "Glue guys of the night";
+  if (over) return "Last games of the season";
+  return quiet ? "The last games played" : "Glue guys of the night";
 }
 
 /**
