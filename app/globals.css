@@ -1952,7 +1952,7 @@ th[aria-sort] .sort {
 
 .teams a {
   display: grid;
-  grid-template-columns: 1.25rem 52px minmax(0, 1fr) auto;
+  grid-template-columns: 52px minmax(0, 1fr) auto;
   align-items: center;
   gap: 16px;
   padding: 12px 0;
@@ -1973,12 +1973,22 @@ th[aria-sort] .sort {
 }
 
 .teams-best {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   font-size: 14px;
   line-height: 20px;
-  color: var(--ink-2);
+  color: var(--ink-3);
+}
+
+.teams-best b {
+  margin-right: 4px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+/* his face beside his number: it is the player's score, not the team's */
+.teams-score {
+  display: grid;
+  grid-template-columns: 44px 4.75rem;
+  align-items: center;
 }
 
 @media (max-width: 960px) {
