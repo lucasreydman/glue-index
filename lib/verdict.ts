@@ -257,13 +257,17 @@ export function lineVerdict(l: Line): string {
   return parts.length > 0 ? `${capital(parts.join(", "))}.` : "";
 }
 
-/** The same two reasons for the preview image, each with what it moved the score by. */
-export function lineRows(l: Line): { label: string; value: number }[] {
+/** The same for a picture: the top reasons and the biggest cost, each with what it moved the score by. */
+export function lineRows(l: Line, reasons = 1): { label: string; value: number }[] {
   const ranked = order(l.c);
-  return [ranked[0], ranked.at(-1)!].map((i) => ({
-    label: capital(i === USAGE_INDEX && l.c[i] < 0 ? `${componentValue(i, l.v[i])}% usage` : reasonFor(l, i)),
-    value: l.c[i],
-  }));
+  return [...ranked.slice(0, reasons), ranked.at(-1)!].map((i) => ({ label: capital(rowLabel(l, i)), value: l.c[i] }));
+}
+
+/** A count on the wrong side of average gets an "only": few fouls help, few steals hurt. */
+function rowLabel(l: Line, i: number): string {
+  if (i === USAGE_INDEX && l.c[i] < 0) return `${componentValue(i, l.v[i])}% usage`;
+  const few = i !== USAGE_INDEX && l.v[i] > 0 && (COMPONENTS[i].side === "credit") === l.c[i] < 0;
+  return `${few ? "only " : ""}${reasonFor(l, i)}`;
 }
 
 /** For a player with single games but no qualified season. */

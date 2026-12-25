@@ -1,6 +1,6 @@
 import { Scale } from "lucide-react";
 import Link from "next/link";
-import { comparePath } from "@/lib/compare";
+import { comparePath, pairPath } from "@/lib/compare";
 import { signed } from "@/lib/format";
 import type { PlayerFile } from "@/lib/types";
 import { Face } from "./Face";
@@ -20,7 +20,7 @@ export function CompareWith({ id, season, similar }: Props) {
       <ul>
         {similar.map((p) => (
           <li key={p.id}>
-            <Link className="compare-link" href={comparePath({ a: id, b: p.id, season })} prefetch={false}>
+            <Link className="compare-link" href={pairPath({ a: id, b: p.id, season, bseason: season })} prefetch={false}>
               <Face id={p.id} name={p.name} size={36} />
               <span>
                 <b>{p.name}</b>

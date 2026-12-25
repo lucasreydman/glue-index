@@ -497,6 +497,10 @@ a.step:active,
 }
 
 .views {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
   margin-bottom: 24px;
 }
 
@@ -902,6 +906,22 @@ a.step:active,
 .action:active,
 .chip:active {
   transform: scale(0.97);
+}
+
+/* a finger gets the share sheet, a mouse gets the clipboard */
+.share-sheet {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .share-sheet {
+    display: inline-flex;
+    height: 40px;
+  }
+
+  .share-copy {
+    display: none;
+  }
 }
 
 /* ------------------------------------------------------------ runners */
@@ -1788,7 +1808,8 @@ th[aria-sort] .sort {
   flex: none;
 }
 
-.team-actions {
+.team-actions,
+.careers-actions {
   margin-top: 16px;
 }
 
@@ -2946,6 +2967,15 @@ html:has(.finder[open]) {
   /* anything smaller and iPhones zoom the page when the box is tapped */
   .compare-find input {
     font-size: 16px;
+  }
+
+  /* the icon's room goes to the hint, which was cut */
+  .compare-find .search {
+    padding: 0 8px;
+  }
+
+  .compare-find .search svg {
+    display: none;
   }
 
   .bridge-row {

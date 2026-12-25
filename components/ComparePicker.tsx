@@ -15,14 +15,12 @@ type Props = {
   load: (season: string) => Promise<SeasonBoard>;
   /** The player already on the other side, who cannot be picked for that season. */
   exclude: (season: string) => string | null;
-  /** Put the cursor in the box: only when the reader opened this by hand. */
-  focus: boolean;
   onPick: (id: string, season: string) => void;
   onClose: () => void;
 };
 
 /** Finds a qualified player in any season. */
-export function ComparePicker({ season: start, seasons, load, exclude, focus, onPick, onClose }: Props) {
+export function ComparePicker({ season: start, seasons, load, exclude, onPick, onClose }: Props) {
   const [season, setSeason] = useState(start);
   const [query, setQuery] = useState("");
   const [board, setBoard] = useState<SeasonBoard | null>(null);
@@ -30,8 +28,8 @@ export function ComparePicker({ season: start, seasons, load, exclude, focus, on
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    if (focus) input.current?.focus();
-  }, [focus]);
+    input.current?.focus();
+  }, []);
 
   useEffect(() => {
     let here = true;

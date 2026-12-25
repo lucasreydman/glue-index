@@ -1,13 +1,14 @@
 import Link from "next/link";
 import { lastName } from "@/lib/compare";
 import { count, ordinal, signed } from "@/lib/format";
-import type { Line, SeasonBoard } from "@/lib/types";
+import type { CompareBoard } from "@/lib/compare";
+import type { Line } from "@/lib/types";
 import { Face, TeamLogo } from "./Face";
 
 type Props = {
   side: "a" | "b";
   line?: Line;
-  board: SeasonBoard;
+  board: CompareBoard;
   /** Whether the address names somebody for this side. */
   asked: boolean;
   /** The name of whoever was asked for, when another season's board knows it. */
@@ -59,7 +60,7 @@ export function CompareSide({ side, line, board, asked, name, ahead, open, onCha
           <TeamLogo code={line.team} size={16} eager /> {line.team} · {board.season}
         </span>
         <span>
-          {ordinal(line.rank)} of {board.players.length}
+          {ordinal(line.rank)} of {board.of}
         </span>
         <span>
           {line.gp} games, {count(line.min)} min

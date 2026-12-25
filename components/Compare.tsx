@@ -1,9 +1,24 @@
 "use client";
 
 import { ArrowLeftRight } from "lucide-react";
-import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
-import { type Compared, comparePath, openingPair, result, settle } from "@/lib/compare";
+import { usePathname, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import {
+  COMPARE_TITLE,
+  type Compared,
+  type CompareBoard,
+  compareBoard,
+  comparePath,
+  inOrder,
+  openingPair,
+  type Pair,
+  pairPath,
+  pairTitle,
+  readPair,
+  result,
+  settle,
+} from "@/lib/compare";
+import { SITE_NAME } from "@/lib/meta";
 import type { Line, SeasonBoard } from "@/lib/types";
 import { BridgeTable } from "./BridgeTable";
 import { ComparePicker } from "./ComparePicker";
@@ -34,33 +49,67 @@ export function CompareSkeleton() {
   );
 }
 
+/** The pair changes without a new page, so the tab is renamed by hand. */
+function nameTab(title: string) {
+  document.title = `${title} · ${SITE_NAME}`;
+}
+
 type SideKey = "a" | "b";
 
-export function Compare({ seasons }: { seasons: string[] }) {
+type Boards = Record<string, CompareBoard>;
+
+/** The address says who is compared. `boards` holds the two players when the server already knew them. */
+export function Compare({ seasons, boards = {} }: { seasons: string[]; boards?: Boards }) {
+  const pathname = usePathname();
   const params = useSearchParams();
-  const [loaded, setLoaded] = useState<Record<string, SeasonBoard>>({});
+  const [loaded, setLoaded] = useState(boards);
   const [failed, setFailed] = useState(false);
-  const [busy, setBusy] = useState(false);
+  /** What the season menu shows while a choice is on its way: a season, or "" for two different ones. */
+  const [wanted, setWanted] = useState<string | null>(null);
+  /** Counts choices, so a slow answer to an older one is dropped. */
+  const turn = useRef(0);
   const [picking, setPicking] = useState<SideKey | null>(null);
 
   const known = (s: string | null) => (s && seasons.includes(s) ? s : null);
-  const season = known(params.get("season")) ?? seasons[0];
-  const bseason = known(params.get("bseason")) ?? season;
-  const asked = params.get("season");
+  const pair = readPair(pathname.split("/").slice(2));
+  const asked = pair ?? { a: params.get("a"), b: params.get("b"), season: params.get("season"), bseason: params.get("bseason") };
+  const season = known(asked.season) ?? seasons[0];
+  const bseason = known(asked.bseason) ?? season;
+  const unknown = [asked.season, asked.bseason].filter((s) => s && !known(s));
   const boardA = loaded[season];
   const boardB = loaded[bseason];
 
-  const fetchBoards = async (...wanted: string[]) => {
-    const got = await Promise.all(wanted.map(load));
-    setLoaded((l) => ({ ...l, ...Object.fromEntries(got.map((b) => [b.season, b])) }));
-  };
+  // With nobody in the address, open on a pair worth arguing about.
+  const opening = !asked.a && !asked.b && boardA ? openingPair(boardA.players) : null;
+  const ids = { a: opening?.[0].id ?? asked.a, b: opening?.[1].id ?? asked.b };
+  const lineA = boardA?.players.find((l) => l.id === ids.a);
+  const lineB = boardB?.players.find((l) => l.id === ids.b);
+  const a: Compared | null = lineA ? { ...lineA, season } : null;
+  const b: Compared | null = lineB ? { ...lineB, season: bseason } : null;
+  const same = ids.a !== null && ids.a === ids.b && season === bseason;
+  const ready = a && b && !same;
+  const shown: Pair | null = ready ? { a: a.id, b: b.id, season, bseason } : null;
 
+  // A finished pair moves to its own address, so copying it from the browser gives the right preview.
+  const own = shown && !opening && unknown.length === 0 ? pairPath(shown) : null;
+  const title = own && ready ? pairTitle(a, b) : COMPARE_TITLE;
   useEffect(() => {
+    if (own && own !== pathname) window.history.replaceState(null, "", own);
+    nameTab(title);
+  }, [own, pathname, title]);
+
+  const keep = (got: SeasonBoard[]) =>
+    setLoaded((l) => ({ ...l, ...Object.fromEntries(got.map((b) => [b.season, compareBoard(b)])) }));
+  const fetchBoards = async (...wanted: string[]) => keep(await Promise.all(wanted.map(load)));
+
+  const missing = !boardA || !boardB;
+  useEffect(() => {
+    if (!missing) return;
     let here = true;
     Promise.all([load(season), load(bseason)]).then(
       (got) => {
         if (!here) return;
-        setLoaded((l) => ({ ...l, ...Object.fromEntries(got.map((b) => [b.season, b])) }));
+        keep(got);
         setFailed(false);
       },
       () => here && setFailed(true),
@@ -68,11 +117,19 @@ export function Compare({ seasons }: { seasons: string[] }) {
     return () => {
       here = false;
     };
-  }, [season, bseason]);
+  }, [season, bseason, missing]);
+
+  // Leaving the page is a choice too: its address is no longer this page's to change.
+  useEffect(
+    () => () => {
+      turn.current++;
+    },
+    [],
+  );
 
   const retry = () => fetchBoards(season, bseason).then(() => setFailed(false), () => {});
 
-  if (failed && !(boardA && boardB)) {
+  if (failed && missing) {
     return (
       <div className="card compare-wait">
         <p>Could not load the {season} scores</p>
@@ -84,43 +141,35 @@ export function Compare({ seasons }: { seasons: string[] }) {
   }
   if (!boardA || !boardB) return <CompareSkeleton />;
 
-  // With nobody in the address, open on a pair worth arguing about.
-  const bare = !params.get("a") && !params.get("b");
-  const opening = bare ? openingPair(boardA.players) : null;
-  const ids = { a: opening?.[0].id ?? params.get("a"), b: opening?.[1].id ?? params.get("b") };
-  const find = (board: SeasonBoard, id: string | null) => board.players.find((l) => l.id === id);
-  const lineA = find(boardA, ids.a);
-  const lineB = find(boardB, ids.b);
   const nameOf = (id: string | null) =>
     Object.values(loaded).flatMap((b) => b.players).find((l) => l.id === id)?.name;
 
   /** Loads what the new address needs first, so the old comparison stays up until the new one is ready. */
   const go = async (next: { a?: string | null; b?: string | null; season?: string; bseason?: string }) => {
     const to = { ...ids, season, bseason, ...next };
-    setBusy(true);
+    const mine = ++turn.current;
+    setWanted(to.season === to.bseason ? to.season : "");
     try {
       await fetchBoards(to.season, to.bseason);
+      if (mine !== turn.current) return false;
       setFailed(false);
       window.history.replaceState(null, "", comparePath(to));
       return true;
     } catch {
-      setFailed(true);
+      if (mine === turn.current) setFailed(true);
       return false;
     } finally {
-      setBusy(false);
+      if (mine === turn.current) setWanted(null);
     }
   };
 
   const focusChange = (side: SideKey) => document.getElementById(`change-${side}`)?.focus({ preventScroll: true });
-  const same = ids.a !== null && ids.a === ids.b && season === bseason;
-  const a: Compared | null = lineA ? { ...lineA, season } : null;
-  const b: Compared | null = lineB ? { ...lineB, season: bseason } : null;
-  const ready = a && b && !same;
   const inProgress = boardA.inProgress;
+  const menu = wanted ?? (season === bseason ? season : "");
   // Someone who arrived with one player is here to pick the other.
   const open = picking ?? (ids.a && !ids.b ? "b" : ids.b && !ids.a ? "a" : null);
 
-  const side = (key: SideKey, line: Line | undefined, other: Line | undefined, board: SeasonBoard) => (
+  const side = (key: SideKey, line: Line | undefined, other: Line | undefined, board: CompareBoard) => (
     <CompareSide
       side={key}
       line={line}
@@ -134,11 +183,11 @@ export function Compare({ seasons }: { seasons: string[] }) {
   );
 
   return (
-    <div className="compare" data-busy={busy || undefined}>
+    <div className="compare" data-busy={wanted !== null || undefined}>
       <div className="card compare-top">
-        {asked && !known(asked) && (
+        {unknown.length > 0 && (
           <p className="form-note compare-unknown">
-            There are no {asked} scores. This is {season}
+            There are no {[...new Set(unknown)].join(" or ")} scores. This is {season}
           </p>
         )}
         <div className="compare-sides">
@@ -153,7 +202,6 @@ export function Compare({ seasons }: { seasons: string[] }) {
             seasons={seasons}
             load={load}
             exclude={(s) => (open === "a" ? (s === bseason ? ids.b : null) : s === season ? ids.a : null)}
-            focus={picking !== null}
             onPick={async (id, s) => {
               const to = open === "a" ? { a: id, season: s, bseason } : { b: id, bseason: s };
               if (!(await go(to))) return;
@@ -179,10 +227,10 @@ export function Compare({ seasons }: { seasons: string[] }) {
           <label className="select">
             <span className="sr-only">Season for both players</span>
             <select
-              value={season === bseason ? season : ""}
+              value={menu}
               onChange={(e) => go({ season: e.target.value, bseason: e.target.value })}
             >
-              {season !== bseason && (
+              {menu === "" && (
                 <option value="" disabled>
                   Two seasons
                 </option>
@@ -205,9 +253,7 @@ export function Compare({ seasons }: { seasons: string[] }) {
             <ArrowLeftRight size={16} strokeWidth={1.5} aria-hidden="true" />
             Swap
           </button>
-          {ready && (
-            <ShareButton path={comparePath({ ...ids, season, bseason })} text={result(a, b, inProgress)} />
-          )}
+          {ready && shown && <ShareButton path={pairPath(inOrder(shown))} text={result(a, b, inProgress)} />}
         </div>
         {failed && <p className="form-note">Could not load that season. Try again</p>}
       </div>
