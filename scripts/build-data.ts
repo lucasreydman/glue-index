@@ -137,6 +137,8 @@ function stillGoing(raw: RawSeason, played: number[]): boolean {
 
 const seasonFiles = await listJson(path.join(RAW, "seasons"));
 const boards: SeasonBoard[] = [];
+/** Minutes in the season in progress, for everyone who has played in it. */
+const minutes = new Map<string, number>();
 for (const file of seasonFiles) {
   const raw = await readJson<RawSeason>(path.join(RAW, "seasons", file));
   const isLatest = file === seasonFiles.at(-1);
@@ -144,6 +146,7 @@ for (const file of seasonFiles) {
   const inProgress = isLatest && stillGoing(raw, played);
   // A traded player can have played more games than any team, so a season in progress goes by its teams.
   const teamGames = Math.min(SEASON_GAMES, Math.max(...(inProgress && played.length > 0 ? played : raw.players.map((p) => p.gp))));
+  if (inProgress) for (const p of raw.players) minutes.set(p.id, p.sec / 60);
   const minMinutes = Math.round((SEASON_MIN_MINUTES * teamGames) / SEASON_GAMES);
   const qualified = withComponents(raw).filter((p) => p.sec / 60 >= minMinutes);
 
@@ -345,7 +348,7 @@ careers.sort((a, b) => b.glue - a.glue);
 careers.forEach((c, i) => (c.rank = i + 1));
 
 addNightVerdicts(nights);
-addPlayerVerdicts([...files.values()], boards, nights);
+addPlayerVerdicts([...files.values()], boards, nights, minutes);
 addSimilar(files.values(), boards);
 const form = buildForm([...files.values()], nights, boards.find((b) => b.inProgress)?.season);
 

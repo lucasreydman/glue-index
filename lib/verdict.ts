@@ -178,12 +178,18 @@ function listOf(items: string[]): string {
 
 // ---------------------------------------------------------------- player seasons
 
+/** Minutes played this season by someone short of the bar, and the bar. */
+export type Standing = { min: number; bar: number };
+
+const standingText = ({ min, bar }: Standing) =>
+  `Played ${count(Math.floor(min))} of the ${count(bar)} minutes it takes to qualify this season`;
+
 export type SeasonFacts = {
   season: PlayerSeason;
   /** Rank among players at STAR_USAGE or more, when this season is one of them. */
   star: { rank: number; of: number } | null;
-  /** The season in progress, when the player has appeared in it but this is an older one. */
-  unqualifiedIn: string | null;
+  /** This season's minutes, when he has some but this is an older season. */
+  standing: Standing | null;
   /** The career, for a player whose last game is behind them. */
   career: { glue: number; rank: number; of: number; since: string } | null;
 };
@@ -211,7 +217,7 @@ export function seasonCauses(s: PlayerSeason): { label: string; value: number }[
     .sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
 }
 
-export function seasonVerdict({ season: s, star, unqualifiedIn, career }: SeasonFacts): string {
+export function seasonVerdict({ season: s, star, standing, career }: SeasonFacts): string {
   const when = s.inProgress ? "this season" : `in ${s.season}`;
   const first =
     s.rank === 1
@@ -241,7 +247,7 @@ export function seasonVerdict({ season: s, star, unqualifiedIn, career }: Season
     if (s.glue < 0) text.push("GLUE marks down players who carry an offense, by design");
     text.splice(career ? 2 : 1, 0, among);
   }
-  if (unqualifiedIn) text.push(`Not enough minutes to qualify in ${unqualifiedIn} so far`);
+  if (standing) text.push(standingText(standing));
   return `${text.join(". ")}.`;
 }
 
@@ -255,6 +261,13 @@ export function lineVerdict(l: Line): string {
     parts.push(`hurt most by ${worst === USAGE_INDEX ? `${componentValue(worst, l.v[worst])}% usage` : reasonFor(l, worst)}`);
   }
   return parts.length > 0 ? `${capital(parts.join(", "))}.` : "";
+}
+
+/** For a player who has not qualified this season: his latest night, and how far off he is. */
+export function latestVerdict(l: Line, of: number, date: string, standing: Standing | null): string {
+  const game = l.opp ? ` ${l.home ? "against" : "at"} ${l.opp}` : "";
+  const text = `${ordinal(l.rank)} of ${of} on ${mediumDate(date)}${game}. ${lineVerdict(l)}`;
+  return standing ? `${text} ${standingText(standing)}.` : text;
 }
 
 /** The same for a picture: the top reasons and the biggest cost, each with what it moved the score by. */
@@ -271,12 +284,13 @@ function rowLabel(l: Line, i: number): string {
 }
 
 /** For a player with single games but no qualified season. */
-export function gamesVerdict(games: PlayerGame[], since: string): string {
+export function gamesVerdict(games: PlayerGame[], since: string, standing: Standing | null): string {
   const best = games.reduce((a, g) => (g.glue > a.glue ? g : a));
   const where = `${signed(best.glue)} on ${mediumDate(best.date)}, ${ordinal(best.rank)} of ${best.of} that night`;
   const which =
     games.length === 1
       ? `The only game at 15+ minutes since ${month(since)} scored`
       : `The best of ${games.length} games at 15+ minutes since ${month(since)} is`;
-  return `No qualified season by GLUE yet. ${which} ${where}.`;
+  const text = `No qualified season by GLUE yet. ${which} ${where}.`;
+  return standing ? `${text} ${standingText(standing)}.` : text;
 }

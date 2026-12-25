@@ -53,10 +53,11 @@ export async function seasonCard(season: string, id: string): Promise<Scorecard 
   return build({ line, scope: scopeOf.season(season, players.length, inProgress), kicker, kind: "season" });
 }
 
-/** A player's newest qualified season, or his best night if he has none. */
+/** The score a player's page leads with: his latest night, his newest qualified season, or his best night. */
 export async function latestCard(id: string): Promise<Scorecard | null> {
   if (!Object.hasOwn((await getIndex()).names, id)) return null;
-  const { seasons, games } = await getPlayer(id);
+  const { seasons, games, latest } = await getPlayer(id);
+  if (latest) return nightCard(latest, id);
   const season = seasons.at(-1);
   if (season) return seasonCard(season.season, id);
   if (games.length === 0) return null;

@@ -15,9 +15,10 @@ import { TeamLinks } from "@/components/TeamLink";
 import { Verdict } from "@/components/Verdict";
 import { getCareers, getIndex, getPlayer } from "@/lib/data";
 import { COMPONENTS } from "@/lib/formula";
-import { CREDIT_INDEXES, DEBIT_INDEXES, componentValue, count, money, ordinal, signed } from "@/lib/format";
+import { CREDIT_INDEXES, DEBIT_INDEXES, componentValue, count, mediumDate, money, ordinal, signed } from "@/lib/format";
 import { pageMeta } from "@/lib/meta";
 import { scopeOf, shareLink } from "@/lib/scope";
+import { nightCard } from "@/lib/scorecard";
 import { teamFor, teamName } from "@/lib/teams";
 import type { PlayerSeason } from "@/lib/types";
 
@@ -32,9 +33,10 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  const { name, seasons, verdict } = await getPlayer(id);
-  const last = seasons.at(-1);
-  const place = last && `${signed(last.glue)}, ${ordinal(last.rank)} of ${last.of} in ${last.season}`;
+  const { name, seasons, games, latest, verdict } = await getPlayer(id);
+  const last = latest ? games.at(-1)! : seasons.at(-1);
+  const place =
+    last && `${signed(last.glue)}, ${ordinal(last.rank)} of ${last.of} ${latest ? `on ${mediumDate(latest)}` : `in ${last.season}`}`;
   return pageMeta({
     title: place ? `${name} GLUE: ${place}` : `${name}: GLUE game log`,
     description: `${name}. ${verdict?.text ?? ""}`,
@@ -100,14 +102,17 @@ export default async function PlayerPage({ params }: Props) {
   const { career, seasons, games, verdict } = player;
 
   const current = seasons.find((s) => s.inProgress);
-  const featured = current ?? seasons.at(-1);
+  const featured = seasons.at(-1);
+  const night = player.latest ? await nightCard(player.latest, id) : null;
+  const lead = night ? { ...night.line, of: night.scope.of } : featured;
   const scale = stripScale(seasons);
   const teams = [...new Set((seasons.length > 0 ? seasons : games).map((s) => s.team))];
   // the latest night knows about a trade before the season totals do
-  const team = (current || !featured ? games.at(-1)?.team : undefined) ?? featured?.team ?? teams[0] ?? "";
+  const team = (current || night || !featured ? games.at(-1)?.team : undefined) ?? featured?.team ?? teams[0] ?? "";
   const club = teamFor(team);
-  const shared = featured
-    ? shareLink(scopeOf.season(featured.season, featured.of, featured.inProgress), featured).text
+  const scope = night?.scope ?? (featured && scopeOf.season(featured.season, featured.of, featured.inProgress));
+  const shared = scope && lead
+    ? shareLink(scope, lead).text
     : `${player.name}: ${verdict?.text ?? "GLUE game log"}`;
 
   return (
@@ -129,14 +134,14 @@ export default async function PlayerPage({ params }: Props) {
               )}
             </>
           }
-          glue={featured?.glue}
-          note={featured && (current ? "Season score" : `${featured.season} score`)}
+          glue={lead?.glue}
+          note={night ? "Night score" : featured && (current ? "Season score" : `${featured.season} score`)}
           heading={(name) => <h1 className="hero-name">{name}</h1>}
         />
         <div>
           {verdict && <Verdict text={verdict.text} />}
-          {featured && verdict?.above != null && (
-            <RankBar rank={featured.rank} of={featured.of} above={verdict.above} />
+          {lead && verdict?.above != null && (
+            <RankBar rank={lead.rank} of={lead.of} above={verdict.above} />
           )}
           <GlueLine />
           <div className="actions team-actions">
@@ -145,27 +150,29 @@ export default async function PlayerPage({ params }: Props) {
         </div>
       </div>
 
-      {featured && (
+      {lead && (
         <section className="player-split">
           <div className="card lead-card">
             <h2 className="section-title">
-              {featured.season} ledger{featured.inProgress ? ", in progress" : ""}
+              {night ? `${mediumDate(player.latest!)} ledger` : `${featured!.season} ledger${current ? ", in progress" : ""}`}
             </h2>
-            <Ledger v={featured.v} c={featured.c} glue={featured.glue} />
+            <Ledger v={lead.v} c={lead.c} glue={lead.glue} />
           </div>
-          <div>
-            <div className="card chart-card">
-              <h2 className="section-title">GLUE by season</h2>
-              {career && (
-                <p className="page-facts">
-                  Career <span className="num">{signed(career.glue)}</span>, {ordinal(career.rank)} of{" "}
-                  {count(careers.length)}
-                </p>
-              )}
-              <SeasonChart seasons={seasons} />
+          {featured && (
+            <div>
+              <div className="card chart-card">
+                <h2 className="section-title">GLUE by season</h2>
+                {career && (
+                  <p className="page-facts">
+                    Career <span className="num">{signed(career.glue)}</span>, {ordinal(career.rank)} of{" "}
+                    {count(careers.length)}
+                  </p>
+                )}
+                <SeasonChart seasons={seasons} />
+              </div>
+              <CompareWith id={id} season={featured.season} similar={player.similar ?? []} />
             </div>
-            <CompareWith id={id} season={featured.season} similar={player.similar ?? []} />
-          </div>
+          )}
         </section>
       )}
 

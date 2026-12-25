@@ -97,10 +97,10 @@ export type CareerRow = {
   teams: string[];
 };
 
-/** The generated words for a player's current or most recent qualified season. */
+/** The generated words for a player's current or most recent qualified season, or for his latest night. */
 export type PlayerVerdict = {
   text: string;
-  /** Players in that season with a score above zero, for the rank bar. Null without a qualified season. */
+  /** Players on that board with a score above zero, for the rank bar. Null without one. */
   above: number | null;
 };
 
@@ -108,6 +108,8 @@ export type PlayerFile = {
   id: string;
   name: string;
   verdict?: PlayerVerdict;
+  /** His last scored night, when he has played this season but not enough to qualify. It leads his page. */
+  latest?: string;
   career: CareerRow | null;
   seasons: PlayerSeason[];
   games: PlayerGame[];
