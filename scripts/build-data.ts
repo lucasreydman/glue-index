@@ -24,7 +24,8 @@ import type {
 } from "../lib/types.ts";
 import { RAW, ROOT, listDirs, listJson, readJson, writeJson } from "./lib/pbp.ts";
 import type { RawNight, RawPlayer, RawSeason } from "./lib/pbp.ts";
-import { nameKey, salaryPath } from "./lib/salaries.ts";
+import { nameKey } from "../lib/names.ts";
+import { salaryPath } from "./lib/salaries.ts";
 import type { RawSalaries } from "./lib/salaries.ts";
 import { existsSync } from "node:fs";
 

@@ -41,7 +41,7 @@ export async function NightView({ date }: { date: string }) {
         ))}
       </ul>
 
-      <Board lines={night.players} kind="night" runnersTitle="Next nine" tableTitle="Full slate" />
+      <Board id={`night-${date}`} lines={night.players} kind="night" runnersTitle="Next nine" tableTitle="Full slate" />
     </Page>
   );
 }

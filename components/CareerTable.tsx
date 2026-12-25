@@ -1,48 +1,37 @@
 "use client";
 
-import { Search } from "lucide-react";
 import Link from "next/link";
-import { ViewTransition, startTransition, useMemo, useState } from "react";
+import { ViewTransition, startTransition, useMemo } from "react";
 import { count, signed } from "@/lib/format";
+import { matches } from "@/lib/names";
 import type { CareerRow } from "@/lib/types";
-import { useLazyRows } from "./useLazyRows";
-
+import { PlayerLink } from "./PlayerLink";
+import { MoreRows, SearchBox, useTable } from "./useTable";
 
 export function CareerTable({ rows }: { rows: CareerRow[] }) {
-  const [query, setQuery] = useState("");
-  const [bottom, setBottom] = useState(false);
+  const { query, setQuery, sort, setSort, limit, showMore } = useTable<"glue">("careers", { key: "glue", desc: true });
+  const bottom = !sort.desc;
+  const setBottom = (on: boolean) => startTransition(() => setSort({ key: "glue", desc: !on }));
 
-  const matches = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const filtered = q ? rows.filter((r) => r.name.toLowerCase().includes(q)) : rows;
-    return bottom ? [...filtered].reverse() : filtered;
+  const found = useMemo(() => {
+    const filtered = rows.filter((r) => matches(query, r.name));
+    return bottom ? filtered.reverse() : filtered;
   }, [rows, query, bottom]);
-  const { limit, more, sentinel } = useLazyRows(matches.length);
-  const visible = matches.slice(0, limit);
+  const visible = found.slice(0, limit);
   const scale = Math.max(1, rows[0]?.glue ?? 1, -(rows.at(-1)?.glue ?? 0));
 
   return (
     <section className="board-section">
       <div className="board-tools">
         <div className="toggle" role="group" aria-label="Order">
-          <button type="button" aria-pressed={!bottom} onClick={() => startTransition(() => setBottom(false))}>
+          <button type="button" aria-pressed={!bottom} onClick={() => setBottom(false)}>
             Highest
           </button>
-          <button type="button" aria-pressed={bottom} onClick={() => startTransition(() => setBottom(true))}>
+          <button type="button" aria-pressed={bottom} onClick={() => setBottom(true)}>
             Lowest
           </button>
         </div>
-        <label className="search">
-          <Search size={16} strokeWidth={1.5} aria-hidden="true" />
-          <span className="sr-only">Search players</span>
-          <input
-            type="search"
-            placeholder="Search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            autoComplete="off"
-          />
-        </label>
+        <SearchBox value={query} onChange={setQuery} label="Player" />
       </div>
 
       <ViewTransition update="swap" default="none">
@@ -80,7 +69,7 @@ export function CareerTable({ rows }: { rows: CareerRow[] }) {
               <tr key={r.id}>
                 <td className="num col-rank">{count(r.rank)}</td>
                 <th scope="row" className="col-name">
-                  <Link href={`/player/${r.id}`}>{r.name}</Link>
+                  <PlayerLink id={r.id}>{r.name}</PlayerLink>
                 </th>
                 <td className={`num col-glue ${r.glue < 0 ? "down" : ""}`}>{signed(r.glue)}</td>
                 <td className="col-strip">
@@ -101,11 +90,7 @@ export function CareerTable({ rows }: { rows: CareerRow[] }) {
           </tbody>
         </table>
         {visible.length === 0 && <p className="empty">No player matches “{query}”</p>}
-        {more && (
-          <div ref={sentinel} className="more-rows">
-            Showing {limit} of {count(matches.length)}
-          </div>
-        )}
+        <MoreRows limit={limit} total={found.length} onMore={showMore} />
       </div>
       </ViewTransition>
     </section>

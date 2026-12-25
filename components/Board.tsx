@@ -3,10 +3,10 @@ import type { Line } from "@/lib/types";
 import { BoardTable, type BoardRow } from "./BoardTable";
 import { Lead } from "./Lead";
 
-type Props = { lines: Line[]; kind: "night" | "season"; runnersTitle: string; tableTitle: string };
+type Props = { id: string; lines: Line[]; kind: "night" | "season"; runnersTitle: string; tableTitle: string };
 
 /** A leaderboard: the leader's ledger, the next nine, then every qualified player. */
-export function Board({ lines, kind, runnersTitle, tableTitle }: Props) {
+export function Board({ id, lines, kind, runnersTitle, tableTitle }: Props) {
   const rows: BoardRow[] = lines.map((l) => {
     const { up, down } = split(l.c);
     return {
@@ -26,7 +26,7 @@ export function Board({ lines, kind, runnersTitle, tableTitle }: Props) {
   return (
     <>
       <Lead lines={lines} kind={kind} runnersTitle={runnersTitle} />
-      <BoardTable rows={rows} kind={kind} title={tableTitle} />
+      <BoardTable id={id} rows={rows} kind={kind} title={tableTitle} />
     </>
   );
 }

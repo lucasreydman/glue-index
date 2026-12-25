@@ -266,24 +266,25 @@ select {
   padding-bottom: 80px;
 }
 
-/* One entrance per page: its sections arrive top to bottom, a beat apart. */
-.page > * {
+/* One entrance per page: its sections arrive top to bottom, a beat apart. The page the
+   reader lands on is already in place, so only later ones animate. */
+[data-navigated] .page > * {
   animation: arrive 520ms var(--ease) both;
 }
 
-.page > :nth-child(2) {
+[data-navigated] .page > :nth-child(2) {
   animation-delay: 60ms;
 }
 
-.page > :nth-child(3) {
+[data-navigated] .page > :nth-child(3) {
   animation-delay: 120ms;
 }
 
-.page > :nth-child(4) {
+[data-navigated] .page > :nth-child(4) {
   animation-delay: 180ms;
 }
 
-.page > :nth-child(n + 5) {
+[data-navigated] .page > :nth-child(n + 5) {
   animation-delay: 240ms;
 }
 
@@ -291,65 +292,6 @@ select {
   from {
     opacity: 0;
     transform: translateY(12px);
-  }
-}
-
-/* Loading skeleton: the outline of a board. It waits a moment so quick loads never flash it. */
-.skeleton {
-  animation: skeleton-in 300ms linear 150ms both;
-}
-
-.skeleton > * {
-  animation: none;
-}
-
-.bone {
-  background: var(--raised);
-  border-radius: var(--radius-control);
-  animation: breathe 1.4s ease-in-out infinite alternate;
-}
-
-.bone-meta {
-  width: 160px;
-  height: 16px;
-}
-
-.bone-title {
-  width: min(520px, 80vw);
-  height: 64px;
-  margin-top: 8px;
-}
-
-.bone-sub {
-  width: min(400px, 60vw);
-  height: 20px;
-  margin-top: 12px;
-}
-
-.bone-card {
-  height: 560px;
-  border-radius: var(--radius-card);
-}
-
-.bone-list {
-  display: grid;
-  gap: 12px;
-  padding-top: 24px;
-}
-
-.bone-row {
-  height: 44px;
-}
-
-@keyframes skeleton-in {
-  from {
-    opacity: 0;
-  }
-}
-
-@keyframes breathe {
-  to {
-    opacity: 0.55;
   }
 }
 
@@ -458,10 +400,6 @@ a.step:active,
   cursor: pointer;
 }
 
-.more {
-  margin-top: 16px;
-}
-
 .toggle {
   display: flex;
 }
@@ -553,7 +491,10 @@ a.step:active,
 .bar {
   display: block;
   height: 8px;
-  /* every bar draws itself out from the centre line when it arrives */
+}
+
+/* every bar draws itself out from the centre line when it arrives */
+[data-navigated] .bar {
   animation: draw 600ms var(--ease) both;
 }
 
@@ -925,6 +866,16 @@ a.step:active,
   overflow-x: auto;
 }
 
+/* reversed, so a long career opens on its latest seasons; the chart itself still reads left to right */
+.chart-scroll {
+  display: flex;
+  flex-direction: row-reverse;
+}
+
+.chart-scroll > * {
+  margin-right: auto;
+}
+
 .table-scroll {
   position: relative;
   background: var(--card);
@@ -1033,7 +984,6 @@ a.step:active,
 
 .board .zero {
   color: var(--ink-3);
-  opacity: 0.6;
 }
 
 .board td:last-child,
@@ -1171,9 +1121,12 @@ th[aria-sort] .sort {
 
 .season-chart .bar {
   width: 100%;
-  animation-name: draw-y;
   transform-origin: center bottom;
   transition: opacity 140ms var(--ease);
+}
+
+[data-navigated] .season-chart .bar {
+  animation-name: draw-y;
 }
 
 .season-chart .bar-down {
@@ -1189,6 +1142,10 @@ th[aria-sort] .sort {
   line-height: 20px;
   text-align: center;
   color: var(--credit);
+}
+
+.chart-value.down {
+  color: var(--debit);
 }
 
 .chart-label {
@@ -1286,10 +1243,6 @@ th[aria-sort] .sort {
 .acronym b {
   font-weight: 600;
   background: linear-gradient(transparent 56%, var(--mark) 56% 92%, transparent 92%);
-}
-
-.acronym .op {
-  color: var(--ink-3);
 }
 
 .equation {
@@ -1407,12 +1360,6 @@ th[aria-sort] .sort {
 @keyframes vt-fade {
   from {
     opacity: 0;
-  }
-}
-
-@keyframes vt-rise {
-  from {
-    transform: translateY(8px);
   }
 }
 
@@ -1551,6 +1498,19 @@ th[aria-sort] .sort {
   .site-footer {
     flex-direction: column;
     gap: 8px;
+  }
+}
+
+@media (max-width: 380px) {
+  /* no room for the wordmark beside four links: the mark stands alone */
+  .brand-name {
+    display: none;
+  }
+
+  .search {
+    width: auto;
+    min-width: 0;
+    flex: 0 1 160px;
   }
 }
 

@@ -43,7 +43,7 @@ export default async function StarsPage({ params }: Props) {
       </SeasonHead>
 
       {stars.length > 0 ? (
-        <Board lines={stars} kind="season" runnersTitle="Next nine" tableTitle="Every star" />
+        <Board id={`stars-${season}`} lines={stars} kind="season" runnersTitle="Next nine" tableTitle="Every star" />
       ) : (
         <p className="empty">No qualified player is at {STAR_USAGE}% usage yet</p>
       )}

@@ -1,6 +1,7 @@
 // Current contracts from Basketball Reference. One page, pulled at most once a day,
 // and always best-effort: if the pull fails the previous file stays in place.
 import path from "node:path";
+import { nameKey } from "../../lib/names.ts";
 import { RAW } from "./pbp.ts";
 
 const URL = "https://www.basketball-reference.com/contracts/players.html";
@@ -18,19 +19,6 @@ export type RawContract = {
 export type RawSalaries = { season: string; fetchedAt: string; source: string; players: RawContract[] };
 
 export const salaryPath = (season: string) => path.join(RAW, "salaries", `${season}.json`);
-
-/** "Nikola Jokić" and "Nikola Jokic", "Jaren Jackson Jr." and "Jaren Jackson" compare equal. */
-export function nameKey(name: string): string {
-  return name
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .toLowerCase()
-    .replace(/[.'’]/g, "")
-    .replace(/-/g, " ")
-    .replace(/\s+(jr|sr|ii|iii|iv|v)$/, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 const cell = (row: string, stat: string) =>
   row.match(new RegExp(`data-stat="${stat}"[^>]*>(.*?)</t[dh]>`, "s"))?.[1] ?? "";

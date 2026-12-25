@@ -63,7 +63,7 @@ export default async function ValuePage({ params }: Props) {
         )}
       </SeasonHead>
 
-      <ValueTable rows={rows} />
+      <ValueTable id={`value-${season}`} rows={rows} />
     </Page>
   );
 }

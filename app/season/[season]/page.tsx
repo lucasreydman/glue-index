@@ -44,7 +44,7 @@ export default async function SeasonPage({ params }: Props) {
         {!board.inProgress && board.teamGames < 82 && ` · ${board.teamGames}-game season`}
       </SeasonHead>
 
-      <Board lines={board.players} kind="season" runnersTitle="Next nine" tableTitle="Every qualified player" />
+      <Board id={`season-${season}`} lines={board.players} kind="season" runnersTitle="Next nine" tableTitle="Every qualified player" />
     </Page>
   );
 }

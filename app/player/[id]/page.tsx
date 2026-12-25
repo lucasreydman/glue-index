@@ -6,7 +6,7 @@ import { Page } from "@/components/Page";
 import { Strip, stripScale } from "@/components/Strip";
 import { getCareers, getIndex, getPlayer } from "@/lib/data";
 import { COMPONENTS } from "@/lib/formula";
-import { CREDIT_INDEXES, DEBIT_INDEXES, componentValue, count, money, shortDate, signed } from "@/lib/format";
+import { CREDIT_INDEXES, DEBIT_INDEXES, componentValue, count, mediumDate, money, signed } from "@/lib/format";
 import type { PlayerGame, PlayerSeason } from "@/lib/types";
 
 type Props = { params: Promise<{ id: string }> };
@@ -76,7 +76,7 @@ function GameList({ title, games }: { title: string; games: PlayerGame[] }) {
       <ol className="game-list">
         {games.map((g) => (
           <li key={g.date} className="game">
-            <Link href={`/night/${g.date}`}>{shortDate(g.date)}</Link>
+            <Link href={`/night/${g.date}`}>{mediumDate(g.date)}</Link>
             <span className="runner-team">
               {g.team} {g.home ? "vs" : "at"} {g.opp} · {Math.round(g.min)} min
             </span>
