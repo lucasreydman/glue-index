@@ -120,7 +120,7 @@ function rarity(night: Night, past: NightPast): string {
   }
   if (past.reached === 1) return `${score} was the highest of ${count(past.playerGames)} player-games ${since}`;
   if (past.reached / past.playerGames <= 0.005) {
-    return `Only ${count(past.reached)} of ${count(past.playerGames)} player-games ${since} had reached ${score}`;
+    return `${score} is rare: only ${count(past.reached)} of ${count(past.playerGames)} player-games ${since} got that high`;
   }
 
   const when = past.window === "season" ? "this season" : since;
@@ -129,17 +129,17 @@ function rarity(night: Night, past: NightPast): string {
   const slate = night.games.length <= 4 ? `, on a night of ${times(night.games.length, "game")},` : "";
   if (less === 0) return `${score}${slate} was the lowest winning score in ${earlier + 1} nights ${when}`;
   if (less / earlier <= 0.25) {
-    return `${score}${slate} was a low winning score: ${less} of ${earlier} earlier nights ${when} ${less === 1 ? "was" : "were"} won with less`;
+    return `${score}${slate} is low for a winner: only ${less} of ${earlier} earlier nights ${when} ${less === 1 ? "was" : "were"} won with less`;
   }
   if (less / earlier >= 0.7) return `${score} would have won ${less} of the ${earlier} earlier nights ${when}`;
-  return `${score} was an ordinary winning score: the median ${when} was ${signed(median(past.winners))}`;
+  return `${score} is about normal for a winner: the median ${when} is ${signed(median(past.winners))}`;
 }
 
 /** One more fact, the first of these that is true. */
 function history(l: Line, past: NightPast): string | null {
   if (past.wins >= 2) {
     const most = past.wins > past.otherWins ? ", more than anyone else" : past.wins === past.otherWins ? ", level with the most" : "";
-    return `It was ${past.wins === 8 || past.wins === 11 || past.wins === 18 ? "an" : "a"} ${ordinal(past.wins)} nightly win this season${most}`;
+    return `That makes ${past.wins} nightly wins this season${most}`;
   }
   if (l.pts <= 6) return l.pts === 0 ? "It took no points at all" : `It took only ${times(l.pts, "point")}`;
   if (past.seasonHigh && past.games >= 10) return `It was a season high, ${past.games} games in`;
@@ -182,26 +182,28 @@ export type SeasonFacts = {
   season: PlayerSeason;
   /** Rank among players at STAR_USAGE or more, when this season is one of them. */
   star: { rank: number; of: number } | null;
-  /** The season in progress, when he has played in it but this is an older one. */
+  /** The season in progress, when the player has appeared in it but this is an older one. */
   unqualifiedIn: string | null;
+  /** The career, for a player whose last game is behind them. */
+  career: { glue: number; rank: number; of: number; since: string } | null;
 };
 
-/** Season contributions by name. A credit that cost him is a lack of it; a debit that helped is an absence. */
+/** Season contributions by name. A credit that hurt is a lack of it; a debit that helped is an absence. */
 function cause(c: number[], i: number): string {
   const credit = COMPONENTS[i].side === "credit";
   const expected = credit === c[i] > 0;
   if (i === USAGE_INDEX) return expected ? "usage" : "low usage";
-  return expected ? words(i).bare : `few ${words(i).bare}`;
+  return expected ? words(i).bare : `${credit ? "a lack of" : "few"} ${words(i).bare}`;
 }
 
-function sentence(causes: string[], verb: "help" | "cost"): string {
-  const singular = causes.length === 1 && causes[0].endsWith("usage");
+function sentence(causes: string[], verb: "help" | "hurt"): string {
+  const singular = causes.length === 1 && (causes[0].endsWith("usage") || causes[0].startsWith("a lack"));
   return `${listOf(causes)} ${verb}${singular ? "s" : ""} most`;
 }
 
 const capital = (s: string) => s[0].toUpperCase() + s.slice(1);
 
-/** What helped a season most and what cost it most, larger first. */
+/** What helped a season most and what hurt it most, larger first. */
 export function seasonCauses(s: PlayerSeason): { label: string; value: number }[] {
   const ranked = order(s.c);
   return [ranked[0], ranked.at(-1)!]
@@ -209,16 +211,12 @@ export function seasonCauses(s: PlayerSeason): { label: string; value: number }[
     .sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
 }
 
-export function seasonVerdict({ season: s, star, unqualifiedIn }: SeasonFacts): string {
+export function seasonVerdict({ season: s, star, unqualifiedIn, career }: SeasonFacts): string {
   const when = s.inProgress ? "this season" : `in ${s.season}`;
-  const share = s.rank / s.of;
-  const place = `${ordinal(s.rank)} of ${s.of}`;
-  let first: string;
-  if (s.rank === 1) first = `The highest GLUE of ${s.of} qualified players ${when}`;
-  else if (Math.abs(s.glue) < CLOSE) first = `About average by GLUE ${when}, ${place} qualified players`;
-  else if (share <= 0.1) first = `Near the top by GLUE ${when}, ${place} qualified players`;
-  else if (share > 0.9) first = `Near the bottom by GLUE ${when}, ${place} qualified players`;
-  else first = `${s.glue > 0 ? "Above" : "Below"} the average qualified player by GLUE ${when}, ${place}`;
+  const first =
+    s.rank === 1
+      ? `The highest GLUE of ${s.of} qualified players ${when}, at ${signed(s.glue)}`
+      : `${signed(s.glue)} GLUE ${when}, ${ordinal(s.rank)} of ${s.of} qualified players`;
 
   const ranked = order(s.c);
   const lead = Math.abs(s.glue) < CLOSE ? 1 : 2;
@@ -226,22 +224,46 @@ export function seasonVerdict({ season: s, star, unqualifiedIn }: SeasonFacts): 
   const down = ranked.reverse().filter((i) => s.c[i] < 0).slice(0, s.glue > 0 ? 1 : lead);
   const parts = [
     { list: up, verb: "help" as const },
-    { list: down, verb: "cost" as const },
+    { list: down, verb: "hurt" as const },
   ].filter((p) => p.list.length > 0);
   if (s.glue < 0) parts.reverse();
   const why = capital(parts.map((p) => sentence(p.list.map((i) => cause(s.c, i)), p.verb)).join("; "));
 
   const text = [first, why];
+  if (career) {
+    text.unshift(`Career GLUE of ${signed(career.glue)}, ${ordinal(career.rank)} of ${count(career.of)} players since ${career.since}`);
+  }
   if (star) {
     const among =
       star.of === 1
         ? `This was the only player at ${STAR_USAGE}% usage or more`
-        : `Among the ${star.of} players at ${STAR_USAGE}% usage or more, this ranks ${ordinal(star.rank)}`;
+        : `That is ${ordinal(star.rank)} among the ${star.of} players at ${STAR_USAGE}% usage or more`;
     if (s.glue < 0) text.push("GLUE marks down players who carry an offense, by design");
-    text.push(among);
+    text.splice(career ? 2 : 1, 0, among);
   }
   if (unqualifiedIn) text.push(`Not enough minutes to qualify in ${unqualifiedIn} so far`);
   return `${text.join(". ")}.`;
+}
+
+/** One player's score on one board, for a card that stands alone: "Helped most by 4 steals, hurt most by 43.6% usage." */
+export function lineVerdict(l: Line): string {
+  const ranked = order(l.c);
+  const parts: string[] = [];
+  if (l.c[ranked[0]] > 0) parts.push(`helped most by ${reasonFor(l, ranked[0])}`);
+  const worst = ranked.at(-1)!;
+  if (l.c[worst] < 0) {
+    parts.push(`hurt most by ${worst === USAGE_INDEX ? `${componentValue(worst, l.v[worst])}% usage` : reasonFor(l, worst)}`);
+  }
+  return parts.length > 0 ? `${capital(parts.join(", "))}.` : "";
+}
+
+/** The same two reasons for the preview image, each with what it moved the score by. */
+export function lineRows(l: Line): { label: string; value: number }[] {
+  const ranked = order(l.c);
+  return [ranked[0], ranked.at(-1)!].map((i) => ({
+    label: capital(i === USAGE_INDEX && l.c[i] < 0 ? `${componentValue(i, l.v[i])}% usage` : reasonFor(l, i)),
+    value: l.c[i],
+  }));
 }
 
 /** For a player with single games but no qualified season. */

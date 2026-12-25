@@ -1,6 +1,5 @@
 import { getNight, getSeason } from "@/lib/data";
-import { mediumDate } from "@/lib/format";
-import { type Scope, where } from "@/lib/scope";
+import { scopeOf, where } from "@/lib/scope";
 import type { Line } from "@/lib/types";
 import { BoardTable, type BoardRow } from "./BoardTable";
 import { Lead } from "./Lead";
@@ -19,16 +18,10 @@ async function source(id: string, kind: Props["kind"]) {
   const key = id.slice(id.indexOf("-") + 1);
   if (kind === "night") {
     const { baseline, games, players } = await getNight(key);
-    const scope: Scope = { path: `/night/${key}`, when: `on ${mediumDate(key)}`, of: players.length };
-    return { mean: baseline.mean, sd: baseline.sd, games, players, scope };
+    return { mean: baseline.mean, sd: baseline.sd, games, players, scope: scopeOf.night(key, players.length) };
   }
   const { mean, sd, players, inProgress } = await getSeason(key);
-  const scope: Scope = {
-    path: `/season/${key}`,
-    when: `in ${key}${inProgress ? " so far" : ""}`,
-    of: players.length,
-  };
-  return { mean, sd, games: [], players, scope };
+  return { mean, sd, games: [], players, scope: scopeOf.season(key, players.length, inProgress) };
 }
 
 /** A leaderboard: the leader's ledger, the next nine, then every qualified player. */

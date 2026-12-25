@@ -11,7 +11,7 @@ import { contributions } from "@/lib/score";
 import type { Game, Line } from "@/lib/types";
 import { Ledger } from "./Ledger";
 import { PlayerLink } from "./PlayerLink";
-import { LinkWatch, type RowLink, useRowJump, writeLink } from "./rowLink";
+import { LinkWatch, type RowLink, openedHere, useRowJump, writeLink } from "./rowLink";
 import { ShareButton } from "./ShareButton";
 import { usePhone } from "./usePhone";
 import { MoreRows, SearchBox, SortHeader, sortRows, useTable } from "./useTable";
@@ -77,9 +77,10 @@ export function BoardTable({ id, rows, kind, title, mean, sd, games, scope }: Pr
       at = list("").findIndex((r) => r.id === p);
     }
     showAtLeast(at + 1);
+    // Before the state changes, so the entry left behind remembers the table as it was.
+    writeLink({ p, game }, jump && !link.p);
     setLink({ p, game });
     setTarget({ to: "row", jump });
-    writeLink({ p, game });
   };
 
   const onLink = (asked: RowLink) => {
@@ -109,10 +110,17 @@ export function BoardTable({ id, rows, kind, title, mean, sd, games, scope }: Pr
   const toggle = (row: HTMLTableRowElement, player: string) => {
     const p = link.p === player ? null : player;
     const before = row.getBoundingClientRect().top;
+    // Opening adds a step, so Back closes the ledger instead of leaving the page. Moving on to another keeps it at one.
+    if (p) writeLink({ p }, !link.p);
     flushSync(() => setLink({ ...link, p }));
     // Closing a ledger higher up must not move the row under the reader's finger.
     window.scrollBy({ top: row.getBoundingClientRect().top - before, behavior: "instant" });
-    writeLink({ p });
+    if (p) return;
+    if (!openedHere()) return writeLink({ p });
+    // Closing by hand takes that step away again, without the jump to where the page was scrolled then.
+    const { scrollX, scrollY } = window;
+    window.addEventListener("popstate", () => requestAnimationFrame(() => window.scrollTo(scrollX, scrollY)), { once: true });
+    window.history.back();
   };
 
   const header = (key: SortKey, label: string, title?: string, className = "num") => (
