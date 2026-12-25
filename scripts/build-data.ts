@@ -114,15 +114,33 @@ async function latestTeams(season: string): Promise<Map<string, string>> {
   return teams;
 }
 
+/** Games each team has played, from the stored nights. */
+async function gamesPlayed(season: string): Promise<number[]> {
+  const played = new Map<string, number>();
+  for (const date of nightDates.get(season) ?? []) {
+    const { games } = await readJson<RawNight>(path.join(RAW, "nights", season, `${date}.json`));
+    for (const team of games.flatMap((g) => [g.home, g.away])) played.set(team, (played.get(team) ?? 0) + 1);
+  }
+  return [...played.values()];
+}
+
+/** Whether a season is still going: until every team has played 82, or by May, when one that lost a game to weather is over too. */
+function stillGoing(raw: RawSeason, played: number[]): boolean {
+  const over = `${Number(raw.season.slice(0, 4)) + 1}-05-01`;
+  return raw.fetchedAt < over && Math.min(...played, SEASON_GAMES) < SEASON_GAMES;
+}
+
 const seasonFiles = await listJson(path.join(RAW, "seasons"));
 const boards: SeasonBoard[] = [];
 for (const file of seasonFiles) {
   const raw = await readJson<RawSeason>(path.join(RAW, "seasons", file));
-  const teamGames = Math.min(SEASON_GAMES, Math.max(...raw.players.map((p) => p.gp)));
+  const isLatest = file === seasonFiles.at(-1);
+  const played = isLatest ? await gamesPlayed(raw.season) : [];
+  const inProgress = isLatest && stillGoing(raw, played);
+  // A traded player can have played more games than any team, so a season in progress goes by its teams.
+  const teamGames = Math.min(SEASON_GAMES, Math.max(...(inProgress && played.length > 0 ? played : raw.players.map((p) => p.gp))));
   const minMinutes = Math.round((SEASON_MIN_MINUTES * teamGames) / SEASON_GAMES);
   const qualified = withComponents(raw).filter((p) => p.sec / 60 >= minMinutes);
-  const isLatest = file === seasonFiles.at(-1);
-  const inProgress = isLatest && teamGames < SEASON_GAMES;
 
   // Foul-drawn tracking only exists in later play-by-play. Skip past seasons without it.
   // In the first week of a new season few players have drawn one yet, which is no reason to hide the board.

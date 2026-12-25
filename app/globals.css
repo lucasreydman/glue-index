@@ -1310,6 +1310,35 @@ th[aria-sort] .sort {
   padding: 16px;
 }
 
+.scorecard {
+  max-width: 44rem;
+  margin-inline: auto;
+}
+
+.scorecard-who {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+/* on a phone the face and the score share a line, and the name gets the full width under them */
+@media (max-width: 720px) {
+  .scorecard .lead-head {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+
+  .scorecard-who {
+    display: contents;
+  }
+
+  .scorecard-who > div {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}
+
 .detail-context {
   font-size: 14px;
   color: var(--ink);

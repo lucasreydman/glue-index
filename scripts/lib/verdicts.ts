@@ -65,6 +65,9 @@ export function addPlayerVerdicts(files: PlayerFile[], boards: SeasonBoard[], ni
     ]),
   );
   const current = boards.find((b) => b.inProgress)?.season;
+  const newest = boards[0]?.season;
+  const careers = files.filter((f) => f.career).length;
+  const since = boards.at(-1)?.season ?? "";
 
   for (const f of files) {
     const season = f.seasons.at(-1);
@@ -80,6 +83,11 @@ export function addPlayerVerdicts(files: PlayerFile[], boards: SeasonBoard[], ni
         season,
         star: star < 0 ? null : { rank: star + 1, of: stars.length },
         unqualifiedIn: waiting ? current : null,
+        // Someone with no game in the newest season and none of its minutes: the career is the story.
+        career:
+          f.career && f.career.seasons > 1 && season.season !== newest && !f.games.some((g) => g.season === newest)
+            ? { glue: f.career.glue, rank: f.career.rank, of: careers, since }
+            : null,
       }),
       above,
     };

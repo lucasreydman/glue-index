@@ -2,7 +2,7 @@
 // scored nights and seasons and without using lib/verdict.ts. Run after build-data.ts:
 //   node scripts/check-verdicts.ts
 import path from "node:path";
-import type { Line, Night, PlayerFile, SeasonBoard, SiteIndex } from "../lib/types.ts";
+import type { CareerRow, Line, Night, PlayerFile, SeasonBoard, SiteIndex } from "../lib/types.ts";
 import { ROOT, readJson } from "./lib/pbp.ts";
 
 const SITE = path.join(ROOT, "data", "site");
@@ -70,19 +70,19 @@ nights.forEach((night, i) => {
   const gap = (first.glue - second.glue).toFixed(2);
 
   const claims = verify(night.date, text, [
-    ["score", /(?:^|\. |reached )([+−]\d+\.\d\d)(?:,|\.| was| would)/, (m) => number(m[1]) === first.glue],
+    ["score", /(?:^|\. )([+−]\d+\.\d\d)(?:,|\.| was| is| would)/, (m) => number(m[1]) === first.glue],
     ["gap", / by (?:a clear )?([\d.]+)(?:,| for)/, (m) => m[1] === gap],
     ["close", /edged (.+?) by/, (m) => m[1] === second.name && Number(gap) < 0.5 && Number(gap) > 0],
     ["usage", /([\d.]+)% usage/, (m) => Number(m[1]) === Number(first.v[8].toFixed(1))],
-    ["reached", /Only ([\d,]+) of ([\d,]+) player-games/, (m) => number(m[1]) === reached && number(m[2]) === all.length],
+    ["reached", /only ([\d,]+) of ([\d,]+) player-games/, (m) => number(m[1]) === reached && number(m[2]) === all.length],
     ["record", /highest of ([\d,]+) player-games/, (m) => number(m[1]) === all.length && reached === 1],
     ["early place", /was the (?:(\d+)\w\w )?highest score in the first (\d+) nights/, (m) => Number(m[1] ?? 1) === reached && Number(m[2]) === i + 1],
-    ["low", /: (\d+) of (\d+) earlier nights/, (m) => Number(m[1]) === less && Number(m[2]) === window.length],
+    ["low", /: only (\d+) of (\d+) earlier nights/, (m) => Number(m[1]) === less && Number(m[2]) === window.length],
     ["high", /won (\d+) of the (\d+) earlier nights/, (m) => Number(m[1]) === less && Number(m[2]) === window.length],
     ["lowest", /lowest winning score in (\d+) nights/, (m) => less === 0 && Number(m[1]) === window.length + 1],
-    ["median", /the median .* was ([+−]\d+\.\d\d)/, (m) => m[1] === `+${mid.toFixed(2)}`],
+    ["median", /the median .* is ([+−]\d+\.\d\d)/, (m) => m[1] === `+${mid.toFixed(2)}`],
     ["slate", /night of (\d+) games?/, (m) => Number(m[1]) === night.games.length],
-    ["wins", /an? (\d+)\w\w nightly win/, (m) => Number(m[1]) === mine],
+    ["wins", /makes (\d+) nightly wins/, (m) => Number(m[1]) === mine],
     ["most wins", /more than anyone else/, () => mine > others],
     ["level", /level with the most/, () => mine === others],
     ["points", /took only (\d+) points?/, (m) => Number(m[1]) === first.pts],
@@ -114,6 +114,7 @@ const NAMES = [
   "loose ball fouls drawn", "live-ball turnovers", "usage", "bad fouls", "offensive fouls committed",
   "missed free throws", "shots sent back", "loose ball fouls committed",
 ];
+const careers = await readJson<CareerRow[]>(path.join(SITE, "careers.json"));
 const boards = new Map<string, SeasonBoard>();
 for (const s of index.seasons) boards.set(s, await readJson<SeasonBoard>(path.join(SITE, "seasons", `${s}.json`)));
 
@@ -138,21 +139,27 @@ for (const id of index.playerIds) {
   const ties = board.players.filter((l) => l.glue === line.glue).length;
   const stars = board.players.filter((l) => l.v[8] >= 27);
   const n = verify(where, text, [
-    ["rank", /, (\d+)\w\w of (\d+)/, (m) => Number(m[1]) >= place && Number(m[1]) < place + ties && Number(m[2]) === board.players.length],
-    ["first", /^The highest GLUE of (\d+)/, (m) => place === 1 && Number(m[1]) === board.players.length],
+    ["score", /(?:^|\. )([+−]\d+\.\d\d) GLUE|, at ([+−]\d+\.\d\d)\./, (m) => number(m[1] ?? m[2]) === line.glue],
+    ["career", /^Career GLUE of ([+−]\d+\.\d\d), ([\d,]+)\w\w of ([\d,]+) players since ([\d-]+)/, (m) => {
+      const row = careers.find((c) => c.id === id);
+      const total = player.seasons.filter((s) => !s.inProgress).reduce((a, s) => a + s.glue, 0);
+      return (
+        number(m[1]) === row?.glue && Math.abs(total - row.glue) < 0.011 && number(m[2]) === row.rank &&
+        number(m[3]) === careers.length && m[4] === index.seasons.at(-1)
+      );
+    }],
+    ["rank", /, (\d+)\w\w of (\d+) qualified/, (m) => Number(m[1]) >= place && Number(m[1]) < place + ties && Number(m[2]) === board.players.length],
+    ["first", /The highest GLUE of (\d+)/, (m) => place === 1 && Number(m[1]) === board.players.length],
     ["season", / in (\d{4}-\d\d)[,.]/, (m) => m[1] === season.season && !board.inProgress],
-    ["this season", /^[^.]+ this season[,.]/, () => board.inProgress],
-    ["above", /^Above/, () => line.glue > 0],
-    ["below", /^Below/, () => line.glue < 0],
-    ["average", /^About average/, () => Math.abs(line.glue) < 0.5],
-    ["stars", /Among the (\d+) players at 27% usage or more, this ranks (\d+)/, (m) => Number(m[1]) === stars.length && stars[Number(m[2]) - 1].id === id],
+    ["this season", / this season[,.]/, () => board.inProgress],
+    ["stars", /That is (\d+)\w\w among the (\d+) players at 27% usage or more/, (m) => Number(m[2]) === stars.length && stars[Number(m[1]) - 1].id === id],
     ["star rule", /marks down players/, () => line.v[8] >= 27 && line.glue < 0],
   ]);
-  for (const [verb, extreme] of [["help", Math.max(...line.c)], ["cost", Math.min(...line.c)]] as const) {
+  for (const [verb, extreme] of [["help", Math.max(...line.c)], ["hurt", Math.min(...line.c)]] as const) {
     const named = text.match(new RegExp(`(?:^|[.;] )([^.;]+?) ${verb}s? most`, "i"));
     if (!named) continue;
     checked++;
-    const lead = named[1].split(" and ")[0].toLowerCase().replace(/^(few|low) /, "");
+    const lead = named[1].split(" and ")[0].toLowerCase().replace(/^(few|low|a lack of) /, "");
     if (line.c[NAMES.indexOf(lead)] !== extreme) failures.push(`${where}: "${lead}" is not what ${verb}s most`);
   }
   if (n < 2) failures.push(`${where}: too few checkable claims "${text}"`);

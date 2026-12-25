@@ -10,9 +10,9 @@ const OPEN_EVENT = "glue:open-row";
 
 /**
  * Rewrites this page's address in place, keeping what the table saved on the history entry.
- * A null value takes the parameter away.
+ * A null value takes the parameter away. With `push`, Back returns to the address before.
  */
-export function writeLink(change: Partial<RowLink>) {
+export function writeLink(change: Partial<RowLink>, push = false) {
   const url = new URL(window.location.href);
   for (const [key, value] of Object.entries(change)) {
     if (value) url.searchParams.set(key, value);
@@ -27,8 +27,12 @@ export function writeLink(change: Partial<RowLink>) {
     delete state.__NA;
     delete state.__PRIVATE_NEXTJS_INTERNALS_TREE;
   }
-  window.history.replaceState(state, "", url);
+  if (push) window.history.pushState({ ...state, glueOpened: true }, "", url);
+  else window.history.replaceState(state, "", url);
 }
+
+/** Whether this history entry exists only because a ledger was opened on it. */
+export const openedHere = () => Boolean(window.history.state?.glueOpened);
 
 function Watch({ onChange }: { onChange: (link: RowLink) => void }) {
   const params = useSearchParams();
@@ -38,6 +42,17 @@ function Watch({ onChange }: { onChange: (link: RowLink) => void }) {
     const now = new URLSearchParams(window.location.search);
     read({ p: now.get("p"), game: now.get("game") });
   }, [params]);
+  // Back or Forward between a closed and an open ledger of the same page: the router sees no change in it.
+  useEffect(() => {
+    const path = window.location.pathname;
+    const listen = () => {
+      if (window.location.pathname !== path) return;
+      const now = new URLSearchParams(window.location.search);
+      read({ p: now.get("p"), game: now.get("game") });
+    };
+    window.addEventListener("popstate", listen);
+    return () => window.removeEventListener("popstate", listen);
+  }, []);
   return null;
 }
 

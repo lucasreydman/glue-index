@@ -11,9 +11,12 @@ const ENTRIES = 30;
 const escape = (text: string) =>
   text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
-/** The morning after the games, whenever the build ran: the same nights always give the same file. */
+/**
+ * Around midnight Eastern after the games, whenever the build ran: the same nights always give the
+ * same file, and no entry is dated later than the job that could have published it.
+ */
 function stamp(date: string): string {
-  const next = new Date(`${date}T10:00:00Z`);
+  const next = new Date(`${date}T04:00:00Z`);
   next.setUTCDate(next.getUTCDate() + 1);
   return next.toISOString().replace(".000", "");
 }

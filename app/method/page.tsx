@@ -85,7 +85,7 @@ export default async function MethodPage() {
           <h1 className="page-title">How GLUE works</h1>
           <p className="page-sub">
             GLUE measures the player who wins possessions and avoids mistakes without needing the ball. Every
-            number in it comes from play-by-play events
+            number in it comes from play-by-play events.
           </p>
         </div>
       </header>
@@ -101,6 +101,13 @@ export default async function MethodPage() {
           <span>
             <b>E</b>rrorless
           </span>
+        </p>
+
+        <p>
+          <strong>Gritty</strong> is seven kinds of play that win a possession or points without a play being called
+          for you. <strong>Low-usage</strong> is a penalty on the share of possessions a player finishes.{" "}
+          <strong>Errorless</strong> is six kinds of mistake that hand possessions or points back. Few players are
+          great at all three: a high score can come from being far ahead in one.
         </p>
 
         <h2>In one minute</h2>
@@ -182,6 +189,11 @@ export default async function MethodPage() {
             counted.
           </li>
           <li>
+            <strong>One column can carry a score.</strong> {signed(leader.c[order[0]])} of {leader.name}&rsquo;s{" "}
+            {signed(leader.glue)} came from {first.name}. Nothing is capped: being far ahead of the league at one thing
+            counts in full.
+          </li>
+          <li>
             <strong>The rankings do not hang on exact weights.</strong> Moving every weight at random by up to 20% keeps{" "}
             {shaken.kept.toFixed(1)} of the same top {shaken.top} players on average ({count(shaken.runs)} runs,{" "}
             {shaken.season}).
@@ -196,11 +208,8 @@ export default async function MethodPage() {
             </li>
           ) : (
             <li>
-              <strong>There are no rank ranges here, because they missed their test.</strong> The idea was to redraw each
-              player&rsquo;s games at random and print the ranks that came up. Built from one half of {ranges.season},
-              the ranges had to hold {ranges.bar[0] * 100}% to {ranges.bar[1] * 100}% of ranks in the other half, once that
-              half&rsquo;s own luck was allowed for. They held {percent(ranges.coverage)} over {ranges.splits} random splits, and {percent(ranges.calendarCoverage)}{" "}
-              when the season was cut in the middle ({ranges.players} players, measured {mediumDate(ranges.measured)}).
+              <strong>There is no margin of error beside the ranks.</strong> A range for each player was tried on{" "}
+              {ranges.season} and missed the accuracy it needed, so it is not shown.
             </li>
           )}
         </ul>
@@ -257,14 +266,6 @@ export default async function MethodPage() {
       </div>
 
       <div className="prose">
-        <h2>The name is the formula</h2>
-        <p>
-          The three words are the three parts of the calculation. <strong>Gritty</strong> is seven kinds of event that
-          win a possession or points without a play being called for you. <strong>Low-usage</strong> is a penalty on
-          the share of possessions a player finishes while on the floor. <strong>Errorless</strong> is six kinds of
-          event that hand possessions or points back, each one a deduction. A high GLUE score means a player was all
-          three at once.
-        </p>
         <h2 id="mathematics">The mathematics</h2>
         <h3>1. Standardize each component</h3>
         <p>
@@ -297,7 +298,7 @@ export default async function MethodPage() {
       <div className="prose">
         <h2 id="weights">Components and weights</h2>
         <p>
-          Weights descend by impact. Taking the ball, giving it away live and usage sit at 1.0 to 1.1. Other events
+          The weights are a judgement about what matters most, not the output of a model. Taking the ball, giving it away live and usage sit at 1.0 to 1.1. Other events
           that win a possession, and fouls that gift free throws, sit at 0.8 to 0.9. Skill signals and carelessness
           taxes run from 0.3 to 0.7. The last column is what one
           event was worth in {board.season}: the weight divided by that season&rsquo;s standard deviation.
@@ -396,8 +397,7 @@ export default async function MethodPage() {
         </p>
 
         <h2>Calibration</h2>
-        <p>The weights were audited against a correlation matrix, per-event values and the ±20% test described{" "}
-          <a href="#evidence">above</a>.</p>
+        <p>Two weights were set by checking what they did to real scores.</p>
         <ul>
           <li>
             <strong>Free throws break even at {breakEven.toFixed(1)}%.</strong> One make was worth {signed(make, 3)} in{" "}
