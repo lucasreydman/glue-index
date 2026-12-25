@@ -28,6 +28,8 @@ import type { RawNight, RawPlayer, RawSeason, ScorableNight } from "./lib/pbp.ts
 import { withComponents } from "./lib/fields.ts";
 import { contractKey, salaryPath } from "./lib/salaries.ts";
 import { addNightVerdicts, addPlayerVerdicts, scoreScale } from "./lib/verdicts.ts";
+import { buildForm } from "./lib/form.ts";
+import { addSimilar } from "./lib/similar.ts";
 import { buildEvidence } from "./lib/evidence.ts";
 import { writeTeams } from "./lib/teams.ts";
 import type { Award } from "./lib/evidence.ts";
@@ -343,6 +345,8 @@ careers.forEach((c, i) => (c.rank = i + 1));
 
 addNightVerdicts(nights);
 addPlayerVerdicts([...files.values()], boards, nights);
+addSimilar(files.values(), boards);
+const form = buildForm([...files.values()], nights, boards.find((b) => b.inProgress)?.season);
 
 // ---------------------------------------------------------------- write
 
@@ -367,6 +371,8 @@ const index: SiteIndex = {
 await writeJson(path.join(SITE, "index.json"), index);
 await writeJson(path.join(SITE, "careers.json"), careers);
 await writeJson(path.join(SITE, "evidence.json"), evidence);
+await writeJson(path.join(SITE, "form.json"), form);
+await writeJson(path.join(PUBLIC, "form.json"), form);
 for (const b of boards) {
   await writeJson(path.join(SITE, "seasons", `${b.season}.json`), b);
   await writeJson(path.join(PUBLIC, `season-${b.season}.json`), b);

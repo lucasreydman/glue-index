@@ -27,6 +27,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   return [
     at("/", index.latest),
     at("/careers"),
+    at("/compare"),
     at("/method"),
     at("/teams", index.latest),
     ...teams.map((t) => t.code).sort().map((code) => at(`/team/${code}`, teams.find((t) => t.code === code)!.last)),

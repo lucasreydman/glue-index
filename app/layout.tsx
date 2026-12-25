@@ -58,7 +58,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             affiliated with the NBA.
           </p>
           <p>
-            <Link href="/teams">All teams</Link> · <Link href="/method">How GLUE works</Link> · <a href="/feed.xml">Feed</a>
+            <Link href="/teams">All teams</Link> · <Link href="/compare">Compare players</Link> ·{" "}
+            <Link href="/method">How GLUE works</Link> · <a href="/feed.xml">Feed</a>
           </p>
         </footer>
         <TabBar season={index.seasons[0]} />

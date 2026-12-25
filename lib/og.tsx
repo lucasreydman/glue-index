@@ -21,7 +21,7 @@ const fonts = Promise.all([
   font("SometypeMono-Regular.ttf"),
 ]);
 
-const ink = (x: number) => (x < 0 ? DEBIT : CREDIT);
+export const ink = (x: number) => (x < 0 ? DEBIT : CREDIT);
 
 export type CardRow = { label: string; value: number };
 type Card = {

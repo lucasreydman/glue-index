@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { Board } from "@/components/Board";
+import { FormBlock } from "@/components/FormBlock";
 import { Page } from "@/components/Page";
 import { SeasonHead } from "@/components/SeasonHead";
-import { getIndex, getSeason } from "@/lib/data";
+import { getForm, getIndex, getSeason } from "@/lib/data";
 import { count, mediumDate, signed } from "@/lib/format";
 import { pageMeta } from "@/lib/meta";
 
@@ -29,7 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function SeasonPage({ params }: Props) {
   const { season } = await params;
-  const [board, index] = await Promise.all([getSeason(season), getIndex()]);
+  const [board, index, form] = await Promise.all([getSeason(season), getIndex(), getForm()]);
 
   return (
     <Page id={`season-${season}`}>
@@ -52,7 +53,14 @@ export default async function SeasonPage({ params }: Props) {
         {!board.inProgress && board.teamGames < 82 && ` · ${board.teamGames}-game season`}
       </SeasonHead>
 
-      <Board id={`season-${season}`} lines={board.players} kind="season" runnersTitle="Next nine" tableTitle="Every qualified player" />
+      <Board
+        id={`season-${season}`}
+        lines={board.players}
+        kind="season"
+        runnersTitle="Next nine"
+        tableTitle="Every qualified player"
+        between={form?.season === season && <FormBlock form={form} />}
+      />
     </Page>
   );
 }
