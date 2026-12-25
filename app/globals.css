@@ -908,6 +908,22 @@ a.step:active,
   transform: scale(0.97);
 }
 
+/* a finger gets the share sheet, a mouse gets the clipboard */
+.share-sheet {
+  display: none;
+}
+
+@media (pointer: coarse) {
+  .share-sheet {
+    display: inline-flex;
+    height: 40px;
+  }
+
+  .share-copy {
+    display: none;
+  }
+}
+
 /* ------------------------------------------------------------ runners */
 
 .runners {
