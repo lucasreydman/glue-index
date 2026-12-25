@@ -1,8 +1,8 @@
 import { notFound } from "next/navigation";
-import { getIndex, getPlayer } from "@/lib/data";
-import { mediumDate, ordinal } from "@/lib/format";
+import { getIndex } from "@/lib/data";
 import { card, plainCard } from "@/lib/og";
-import { seasonCauses } from "@/lib/verdict";
+import { latestCard } from "@/lib/scorecard";
+import { lineRows } from "@/lib/verdict";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -15,31 +15,13 @@ export function generateStaticParams() {
   return [];
 }
 
+/** The score the player's page leads with. */
 export async function GET(_: Request, { params }: Props) {
   const { id } = await params;
-  const index = await getIndex();
-  if (!Object.hasOwn(index.names, id)) notFound();
-  const { name, seasons, games } = await getPlayer(id);
-
-  const season = seasons.at(-1);
-  if (season) {
-    return card({
-      id,
-      kicker: `${season.season} season${season.inProgress ? ", in progress" : ""}`,
-      name,
-      score: season.glue,
-      rows: seasonCauses(season),
-      foot: `${ordinal(season.rank)} of ${season.of} qualified players by GLUE`,
-    });
-  }
-  if (games.length === 0) return plainCard(name, "NBA player on GLUE Index");
-  const best = games.reduce((a, g) => (g.glue > a.glue ? g : a));
-  return card({
-    id,
-    kicker: `Best game · ${mediumDate(best.date)}`,
-    name,
-    score: best.glue,
-    rows: [],
-    foot: `${ordinal(best.rank)} of ${best.of} players that night. No qualified season yet`,
-  });
+  const { names } = await getIndex();
+  if (!Object.hasOwn(names, id)) notFound();
+  const found = await latestCard(id);
+  if (!found) return plainCard(names[id], "NBA player on GLUE Index");
+  const { line, kicker, place } = found;
+  return card({ id, kicker, name: line.name, score: line.glue, rows: lineRows(line), foot: `${place} by GLUE` });
 }

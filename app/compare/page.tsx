@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { Compare, CompareSkeleton } from "@/components/Compare";
-import { GlueLine } from "@/components/GlueLine";
 import { Page } from "@/components/Page";
 import { COMPARE_TITLE } from "@/lib/compare";
 import { getIndex } from "@/lib/data";
@@ -23,7 +22,6 @@ export default async function ComparePage() {
     <Page id="compare">
       <header className="compare-head">
         <h1 className="page-title">Compare two players</h1>
-        <GlueLine />
       </header>
       <noscript>
         <style>{".compare-wait { display: none }"}</style>
