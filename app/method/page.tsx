@@ -305,11 +305,11 @@ export default async function MethodPage() {
         <p>
           The weights are a judgement about what matters most, not the output of a model. Taking the ball, giving it away live and usage sit at 1.0 to 1.1. Other events
           that win a possession, and fouls that gift free throws, sit at 0.8 to 0.9. Skill signals and carelessness
-          taxes run from 0.3 to 0.7. The last column is what one
+          taxes run from 0.3 to 0.7. The last figure is what one
           event was worth in {board.season}: the weight divided by that season&rsquo;s standard deviation.
         </p>
       </div>
-      <div className="method-table table-scroll">
+      <div className="method-table weights-table table-scroll">
         <table className="board">
           <thead>
             <tr>
@@ -320,7 +320,9 @@ export default async function MethodPage() {
                 Weight
               </th>
               <th scope="col">Why it counts</th>
-              <th scope="col">pbpstats field</th>
+              <th scope="col" className="only-wide">
+                pbpstats field
+              </th>
               <th scope="col" className="num nowrap">
                 GLUE per event
               </th>
@@ -332,14 +334,18 @@ export default async function MethodPage() {
                 <th scope="row" className="col-name nowrap">
                   {c.label}
                 </th>
-                <td className={`num nowrap ${c.side === "credit" ? "up" : "down"}`}>{signed(c.weight, 1)}</td>
+                <td className={`num nowrap ${c.side === "credit" ? "up" : "down"}`}>
+                  <span className="only-phone">Weight </span>
+                  {signed(c.weight, 1)}
+                </td>
                 <td className="col-team">{c.why}</td>
-                <td>
+                <td className="only-wide">
                   <code>{c.source}</code>
                 </td>
                 <td className="num nowrap">
                   {signed(c.weight / board.sd[i], 3)}
-                  {i === USAGE_INDEX ? " per point" : ""}
+                  <span className="only-phone"> GLUE</span>
+                  {i === USAGE_INDEX ? " per point" : <span className="only-phone"> per event</span>}
                 </td>
               </tr>
             ))}

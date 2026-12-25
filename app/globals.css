@@ -3499,6 +3499,34 @@ html:has(.finder[open]) {
 }
 
 @media (max-width: 720px) {
+  /* name and weight on one line, the reason under them, then what one event is worth */
+  .weights-table thead {
+    display: none;
+  }
+
+  .weights-table tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0 16px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .weights-table tr:last-child {
+    border-bottom: 0;
+  }
+
+  .weights-table .board tr > * {
+    height: auto;
+    padding: 0;
+    border: 0;
+  }
+
+  .weights-table .board tr > :nth-child(n + 3) {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+
   /* ten whole bars across. A shorter career gets wider ones, a longer one scrolls */
   .chart-card {
     container-type: inline-size;
