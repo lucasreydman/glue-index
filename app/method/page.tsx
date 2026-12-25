@@ -458,14 +458,14 @@ export default async function MethodPage() {
         </p>
         <p>
           Scores are standardized within each season, so comparisons inside a season hold, but treat small gaps between
-          eras with care.
+          eras with care. Take fouls have their own label only from 2010-11, so bad fouls before that include a few.
         </p>
 
         <h2>What changed</h2>
         <p>
-          <strong>Version 1.1, December 2026.</strong> Charges count again. pbpstats moved them out of its offensive
-          foul columns into their own from 2010-11 on, and version 1.0 did not follow, so a player who took a charge got
-          nothing for it. Both columns are now added together, drawn and committed, with the same weights. Every season
+          <strong>Version 1.1, December 2026.</strong> Charges count again. From 2010-11 the NBA&rsquo;s
+          play-by-play labels charges separately from other offensive fouls, and version 1.0 did not follow, so a player
+          who took a charge got nothing for it. Both columns are now added together, drawn and committed, with the same weights. Every season
           from 2010-11 and every night was scored again.
         </p>
       </div>
