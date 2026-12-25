@@ -2,9 +2,18 @@ import type { Metadata } from "next";
 import { Page } from "@/components/Page";
 import { CareerTable } from "@/components/CareerTable";
 import { getCareers, getIndex } from "@/lib/data";
-import { count } from "@/lib/format";
+import { count, signed } from "@/lib/format";
+import { pageMeta } from "@/lib/meta";
 
-export const metadata: Metadata = { title: "Careers" };
+export async function generateMetadata(): Promise<Metadata> {
+  const [careers, index] = await Promise.all([getCareers(), getIndex()]);
+  const [first, second] = careers;
+  return pageMeta({
+    title: "NBA career GLUE leaders",
+    description: `${count(careers.length)} players ranked by career GLUE since ${index.careerSeasons.first}. ${first.name} leads at ${signed(first.glue)}, then ${second.name} at ${signed(second.glue)}.`,
+    path: "/careers",
+  });
+}
 
 export default async function CareersPage() {
   const [careers, index] = await Promise.all([getCareers(), getIndex()]);

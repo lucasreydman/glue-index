@@ -1,4 +1,4 @@
-import { COMPONENTS, USAGE_INDEX } from "./formula";
+import { COMPONENTS, USAGE_INDEX } from "./formula.ts";
 
 const MINUS = "−";
 
@@ -15,6 +15,12 @@ export function money(x: number): string {
 
 export function count(x: number): string {
   return Math.round(x).toLocaleString("en-US");
+}
+
+/** 1st, 2nd, 3rd, 11th, 1,042nd. */
+export function ordinal(n: number): string {
+  const tail = n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th");
+  return `${count(n)}${tail}`;
 }
 
 export function componentValue(index: number, value: number): string {
@@ -44,6 +50,19 @@ export function shortDate(date: string): string {
 
 export function monthLabel(yearMonth: string): string {
   return utc(`${yearMonth}-01`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+}
+
+/** A timestamp in the league's own time: "Dec 24, 11:33 AM ET". */
+export function easternTime(iso: string): string {
+  const text = new Date(iso).toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "America/New_York",
+  });
+  // some runtimes put a narrow no-break space before AM and PM
+  return `${text.replace(/\u202f/g, " ")} ET`;
 }
 
 /** Sum of the contributions that helped and the ones that hurt. */

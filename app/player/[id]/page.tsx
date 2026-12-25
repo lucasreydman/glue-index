@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CountUp } from "@/components/CountUp";
+import { BestNights, GameLog } from "@/components/GameLog";
+import { GlueLine } from "@/components/GlueLine";
 import { Ledger } from "@/components/Ledger";
 import { Page } from "@/components/Page";
+import { RankBar } from "@/components/RankBar";
 import { Strip, stripScale } from "@/components/Strip";
+import { Verdict } from "@/components/Verdict";
 import { getCareers, getIndex, getPlayer } from "@/lib/data";
 import { COMPONENTS } from "@/lib/formula";
-import { CREDIT_INDEXES, DEBIT_INDEXES, componentValue, count, mediumDate, money, signed } from "@/lib/format";
-import type { PlayerGame, PlayerSeason } from "@/lib/types";
+import { CREDIT_INDEXES, DEBIT_INDEXES, componentValue, count, money, ordinal, signed } from "@/lib/format";
+import { pageMeta } from "@/lib/meta";
+import type { PlayerSeason } from "@/lib/types";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -20,8 +25,15 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  const index = await getIndex();
-  return { title: index.names[id] };
+  const { name, seasons, verdict } = await getPlayer(id);
+  const last = seasons.at(-1);
+  const place = last && `${signed(last.glue)}, ${ordinal(last.rank)} of ${last.of} in ${last.season}`;
+  return pageMeta({
+    title: place ? `${name} GLUE: ${place}` : `${name}: GLUE game log`,
+    description: `${name}. ${verdict?.text ?? ""}`,
+    path: `/player/${id}`,
+    image: `/og/player/${id}`,
+  });
 }
 
 const ORDER = [...CREDIT_INDEXES, ...DEBIT_INDEXES];
@@ -69,39 +81,15 @@ function SeasonChart({ seasons }: { seasons: PlayerSeason[] }) {
   );
 }
 
-function GameList({ title, games }: { title: string; games: PlayerGame[] }) {
-  return (
-    <div>
-      <h2 className="section-title">{title}</h2>
-      <ol className="game-list">
-        {games.map((g) => (
-          <li key={g.date} className="game">
-            <Link href={`/night/${g.date}`}>{mediumDate(g.date)}</Link>
-            <span className="runner-team">
-              {g.team} {g.home ? "vs" : "at"} {g.opp} · {Math.round(g.min)} min
-            </span>
-            <span className="num game-rank">
-              {g.rank} of {g.of}
-            </span>
-            <span className={`num runner-score ${g.glue < 0 ? "down" : ""}`}>{signed(g.glue)}</span>
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
-}
-
 export default async function PlayerPage({ params }: Props) {
   const { id } = await params;
   const [player, careers] = await Promise.all([getPlayer(id), getCareers()]);
-  const { career, seasons, games } = player;
+  const { career, seasons, games, verdict } = player;
 
   const current = seasons.find((s) => s.inProgress);
   const featured = current ?? seasons.at(-1);
   const scale = stripScale(seasons);
-  const bestGames = [...games].sort((a, b) => b.glue - a.glue).slice(0, 8);
-  const latestGames = [...games].reverse().slice(0, 8);
-  const teams = [...new Set(seasons.map((s) => s.team))];
+  const teams = [...new Set((seasons.length > 0 ? seasons : games).map((s) => s.team))];
 
   return (
     <Page id={`player-${id}`}>
@@ -109,12 +97,17 @@ export default async function PlayerPage({ params }: Props) {
         <div>
           <p className="meta">Player</p>
           <h1 className="page-title">{player.name}</h1>
-          <p className="page-sub">
+          {verdict && <Verdict text={verdict.text} />}
+          {featured && verdict?.above != null && (
+            <RankBar rank={featured.rank} of={featured.of} above={verdict.above} />
+          )}
+          <GlueLine />
+          <p className="page-sub page-facts">
             {seasons.length > 0
               ? `${teams.join(", ")} · ${seasons.length} qualified ${seasons.length === 1 ? "season" : "seasons"}, ${
                   seasons[0].season
                 } to ${seasons.at(-1)!.season}`
-              : "No qualified season yet. Single games at 15+ minutes are listed below"}
+              : `${teams.join(", ")} · ${games.length} ${games.length === 1 ? "game" : "games"} at 15+ minutes`}
             {current?.salary && current.aav && (
               <>
                 {" "}
@@ -130,6 +123,17 @@ export default async function PlayerPage({ params }: Props) {
 
       {(career || current) && (
         <dl className="figures">
+          {current && (
+            <div>
+              <dt>This season</dt>
+              <dd className={current.glue < 0 ? "down" : undefined}>
+                <CountUp value={current.glue} />
+              </dd>
+              <dd className="figure-note">
+                rank {current.rank} of {current.of}, in progress
+              </dd>
+            </div>
+          )}
           {career && (
             <>
               <div>
@@ -160,17 +164,6 @@ export default async function PlayerPage({ params }: Props) {
                 </dd>
               </div>
             </>
-          )}
-          {current && (
-            <div>
-              <dt>This season</dt>
-              <dd className={current.glue < 0 ? "down" : undefined}>
-                <CountUp value={current.glue} />
-              </dd>
-              <dd className="figure-note">
-                rank {current.rank} of {current.of}, in progress
-              </dd>
-            </div>
           )}
         </dl>
       )}
@@ -273,8 +266,8 @@ export default async function PlayerPage({ params }: Props) {
 
       {games.length > 0 && (
         <section className="game-split">
-          <GameList title="Best nights" games={bestGames} />
-          <GameList title="Latest nights" games={latestGames} />
+          <GameLog id={id} games={games} />
+          <BestNights id={id} games={games} />
         </section>
       )}
     </Page>

@@ -3,6 +3,8 @@ import { Board } from "@/components/Board";
 import { Page } from "@/components/Page";
 import { SeasonHead } from "@/components/SeasonHead";
 import { getIndex, getSeason } from "@/lib/data";
+import { signed } from "@/lib/format";
+import { pageMeta } from "@/lib/meta";
 import { STAR_USAGE, USAGE_INDEX } from "@/lib/formula";
 
 type Props = { params: Promise<{ season: string }> };
@@ -16,7 +18,13 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { season } = await params;
-  return { title: `Gluiest stars, ${season}` };
+  const stars = (await getSeason(season)).players.filter((l) => l.v[USAGE_INDEX] >= STAR_USAGE);
+  const top = stars[0] ? `${stars[0].name} is first of ${stars.length} at ${signed(stars[0].glue)}. ` : "";
+  return pageMeta({
+    title: `Gluiest NBA stars, ${season}`,
+    description: `${top}Players at ${STAR_USAGE}% usage or more in ${season}, ranked by the possessions they win and the mistakes they avoid.`,
+    path: `/season/${season}/stars`,
+  });
 }
 
 export default async function StarsPage({ params }: Props) {

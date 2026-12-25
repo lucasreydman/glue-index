@@ -47,6 +47,7 @@ pbpstats.com ──▶ scripts/fetch.ts ──▶ data/raw/        (committed)
 | --- | --- |
 | `pnpm dev` | Run the site locally (run `pnpm data` first) |
 | `pnpm data` | Score `data/raw` into `data/site` and `public/data` |
+| `node scripts/check-verdicts.ts` | Derive every number in the generated sentences again (run `pnpm data` first) |
 | `pnpm build` | `pnpm data`, then build the static site |
 | `pnpm nightly` | What the cron job runs, once and without publishing |
 | `pnpm test` | Run the nightly job against made-up sources |
@@ -62,6 +63,8 @@ Requires Node 24 or later, which runs the TypeScript scripts directly.
 - `/data/latest.json`: the most recent night. Has `missing` while a game is still to come
 - `/data/glue-YYYY-MM-DD.json`: any scored night
 - `/data/season-YYYY-YY.json`: a season leaderboard. `settled` is false in the first 20 games of a season
+
+`/feed.xml` is an Atom feed of the last 30 complete nights.
 
 Data from [pbpstats.com](https://www.pbpstats.com). Slates from ESPN, contracts from Basketball
 Reference. Not affiliated with the NBA.

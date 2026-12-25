@@ -1,17 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { useSelectedLayoutSegment } from "next/navigation";
 
-const LINKS = [
-  { href: "/", label: "Nights", match: (p: string) => p === "/" || p.startsWith("/night") },
-  { href: "/season", label: "Seasons", match: (p: string) => p.startsWith("/season") },
-  { href: "/careers", label: "Careers", match: (p: string) => p.startsWith("/careers") || p.startsWith("/player") },
-  { href: "/method", label: "Method", match: (p: string) => p.startsWith("/method") },
+// Matched on the route's first segment and not the address: a 404 is one prebuilt page served at
+// any address, so reading the address would light up a tab its HTML does not have.
+const LINKS: { href: string; label: string; segments: (string | null)[] }[] = [
+  { href: "/", label: "Nights", segments: [null, "night"] },
+  { href: "/season", label: "Seasons", segments: ["season"] },
+  { href: "/careers", label: "Careers", segments: ["careers", "player"] },
+  { href: "/method", label: "Method", segments: ["method"] },
 ];
 
 export function NavLinks({ season }: { season: string }) {
-  const pathname = usePathname();
+  const segment = useSelectedLayoutSegment();
   return (
     <nav className="nav" aria-label="Main">
       {LINKS.map((l) => (
@@ -20,10 +22,10 @@ export function NavLinks({ season }: { season: string }) {
           // Straight to the latest season: going through the /season redirect costs a second navigation.
           href={l.href === "/season" ? `/season/${season}` : l.href}
           className="nav-link"
-          aria-current={l.match(pathname) ? "page" : undefined}
+          aria-current={l.segments.includes(segment) ? "page" : undefined}
         >
           {l.label}
-          {l.match(pathname) && <span className="nav-underline" style={{ viewTransitionName: "nav-current" }} />}
+          {l.segments.includes(segment) && <span className="nav-underline" style={{ viewTransitionName: "nav-current" }} />}
         </Link>
       ))}
     </nav>

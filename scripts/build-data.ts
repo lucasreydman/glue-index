@@ -26,6 +26,7 @@ import { RAW, ROOT, listDirs, listJson, readJson, writeJson } from "./lib/pbp.ts
 import type { RawNight, RawPlayer, RawSeason } from "./lib/pbp.ts";
 import { withComponents } from "./lib/fields.ts";
 import { contractKey, salaryPath } from "./lib/salaries.ts";
+import { addNightVerdicts, addPlayerVerdicts, scoreScale } from "./lib/verdicts.ts";
 import type { RawSalaries } from "./lib/salaries.ts";
 import { existsSync } from "node:fs";
 
@@ -75,7 +76,7 @@ function toLines(players: Scored[], d: Dist): Line[] {
   const lines = players.map((p) => ({
     rank: 0,
     id: p.id,
-    name: p.name,
+    name: p.name.replace(/\s+/g, " "),
     team: p.team,
     min: round(p.sec / 60, 1),
     gp: p.gp,
@@ -309,6 +310,9 @@ for (const f of files.values()) {
 careers.sort((a, b) => b.glue - a.glue);
 careers.forEach((c, i) => (c.rank = i + 1));
 
+addNightVerdicts(nights);
+addPlayerVerdicts([...files.values()], boards, nights);
+
 // ---------------------------------------------------------------- write
 
 await rm(SITE, { recursive: true, force: true });
@@ -317,6 +321,8 @@ await rm(PUBLIC, { recursive: true, force: true });
 const doneBoards = boards.filter((b) => !b.inProgress);
 const index: SiteIndex = {
   generatedAt: new Date().toISOString(),
+  updatedAt: (await readJson<RawSeason>(path.join(RAW, "seasons", seasonFiles.at(-1)!))).fetchedAt,
+  scale: scoreScale(nights),
   latest: nights.at(-1)?.date ?? "",
   seasons: boards.map((b) => b.season),
   valueSeasons: boards.filter((b) => b.salariesAsOf).map((b) => b.season),

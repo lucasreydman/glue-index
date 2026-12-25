@@ -1,12 +1,19 @@
+import Link from "next/link";
 import { getIndex, getNight } from "@/lib/data";
-import { count, dateRange, longDate } from "@/lib/format";
+import { count, dateRange, easternTime, longDate } from "@/lib/format";
 import { Board } from "./Board";
+import { GlueLine } from "./GlueLine";
 import { Page } from "./Page";
 import { DateNav } from "./Pickers";
+import { Updated } from "./Updated";
+import { Verdict } from "./Verdict";
 
-export async function NightView({ date }: { date: string }) {
+export async function NightView({ date, home = false }: { date: string; home?: boolean }) {
   const [night, index] = await Promise.all([getNight(date), getIndex()]);
   const year = date.slice(0, 4);
+  const { games, players, baseline } = night;
+  const missing = night.missing?.length ?? 0;
+  const total = games.length + missing;
 
   return (
     <Page id={`night-${date}`}>
@@ -16,32 +23,48 @@ export async function NightView({ date }: { date: string }) {
           <h1 className="page-title">
             {longDate(date)} <span className="page-title-dim">{year}</span>
           </h1>
-          <p className="page-sub">
+          {night.verdict && <Verdict text={night.verdict.text} name={players[0].name} href={`/player/${players[0].id}`} />}
+          <GlueLine />
+          <p className="page-sub page-facts">
             <span className="nowrap">
-              {night.games.length} {night.games.length === 1 ? "game" : "games"}
+              {missing > 0 && `${games.length} of `}
+              {total} {total === 1 ? "game" : "games"}
+              {missing > 0 && " in"}
             </span>{" "}
-            · <span className="nowrap">{night.players.length} players at 15+ minutes</span> ·{" "}
-            <span className="nowrap">scored against {count(night.baseline.games)} player-games,</span>{" "}
-            <span className="nowrap">{dateRange(night.baseline.from, night.baseline.to)}</span>
+            · <span className="nowrap">{players.length} players at 15+ minutes</span>
+            {home && (
+              <>
+                {" "}
+                · <Updated latest={date} at={easternTime(index.updatedAt)} />
+              </>
+            )}
           </p>
         </div>
         <DateNav date={date} dates={index.nights} />
       </header>
 
       <ul className="scores" aria-label="Final scores">
-        {night.games.map((g) => (
+        {games.map((g) => (
           <li key={g.id}>
-            <span className={g.awayPts > g.homePts ? "won" : undefined}>
-              {g.away} {g.awayPts}
-            </span>
-            <span className={g.homePts > g.awayPts ? "won" : undefined}>
-              {g.home} {g.homePts}
-            </span>
+            <Link href={`/night/${date}?game=${g.home}#slate`} prefetch={false}>
+              <span className={g.awayPts > g.homePts ? "won" : undefined}>
+                {g.away} {g.awayPts}
+              </span>
+              <span className={g.homePts > g.awayPts ? "won" : undefined}>
+                {g.home} {g.homePts}
+              </span>
+            </Link>
           </li>
         ))}
       </ul>
 
-      <Board id={`night-${date}`} lines={night.players} kind="night" runnersTitle="Next nine" tableTitle="Full slate" />
+      <div id="slate">
+        <Board id={`night-${date}`} lines={players} kind="night" runnersTitle="Next nine" tableTitle="Full slate" />
+      </div>
+
+      <p className="baseline">
+        Scored against {count(baseline.games)} player-games, {dateRange(baseline.from, baseline.to)}
+      </p>
     </Page>
   );
 }
