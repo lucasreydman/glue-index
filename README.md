@@ -36,9 +36,8 @@ pbpstats.com ──▶ scripts/fetch.ts ──▶ data/raw/        (committed)
   through. A game that is merely late does not fail the run.
 - **Raw data is the only thing stored.** Scores are always recomputed from it. Files with a `fields` list
   hold pbpstats' own columns (see [`scripts/lib/fields.ts`](scripts/lib/fields.ts)), including some the
-  formula does not use, so a formula change needs no re-pull. Older files without it hold only the
-  14 finished components. New weights work on those too, a new component does not:
-  `sync <season> --force` pulls the nights again and `seasons` the totals.
+  formula does not use, so a formula change needs no re-pull. A file without it is in an old
+  format that lacks charges: the build refuses it and the nightly job pulls it again.
 - **Single games** are scored against the season to date, not the night's slate. See `/method`.
 
 ## Commands

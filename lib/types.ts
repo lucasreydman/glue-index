@@ -175,16 +175,12 @@ export type Evidence = {
   freeThrows: { season: string; players: number; average: number };
   minutes: { seasons: number; low: number; high: number };
   stars: { seasons: number; count: number; above: number; fewest: number; most: number };
-  /** Read once from pbpstats columns the raw files do not keep, so they carry their own date. */
+  /** Measured once, so it carries its own date. */
   measured: {
     on: string;
     season: string;
     players: number;
     secondChance: number;
-    chargesDrawn: number;
-    charges: number;
-    offensiveDrawn: number;
-    offensive: number;
   };
   award: AwardRow[];
   ranges: RankCheck;

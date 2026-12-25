@@ -1,6 +1,6 @@
 // Which pbpstats fields are stored, and how they become the 14 GLUE components.
-// Files written before this format hold only the finished component values (`v`),
-// so both shapes are read here and nothing needs a backfill.
+// Files written before this format hold only finished component values (`v`), worked out without
+// charges. They are refused here, and scripts/lib/sync.ts pulls such a night again.
 import { COMPONENTS } from "../../lib/formula.ts";
 
 export type Row = Record<string, string | number | null | undefined>;
@@ -12,10 +12,19 @@ const MAPPED = [
   "Offensive Fouls", "Fg2aBlocked", "Loose Ball Fouls",
 ] as const;
 
+/**
+ * From 2010-11 pbpstats counts charges in columns of their own. Before that they are inside its offensive
+ * fouls: the two together run on without a break, at 3.7 a game in 2009-10 and 3.9 in 2010-11.
+ */
+const CHARGES = ["Charge Fouls Drawn", "Charge Fouls"] as const;
+const FIRST_WITH_CHARGES = "2010-11";
+/** At 0.6 charges a game, a night of this many without one is a renamed field and not luck. */
+const GAMES_WITH_A_CHARGE = 13;
+
 /** Stored under pbpstats' own names. The unmapped ones are kept so a formula change needs no re-pull. */
 export const FIELDS: readonly string[] = [
   ...MAPPED,
-  "Charge Fouls Drawn", "Charge Fouls", "FoulsDrawn", "Fouls", "Blocks", "Fg3aBlocked",
+  ...CHARGES, "FoulsDrawn", "Fouls", "Blocks", "Fg3aBlocked",
   "Turnovers", "DeadBallTurnovers", "BadPassTurnovers", "LostBallTurnovers", "BadPassSteals", "LostBallSteals",
   "FG2M", "FG2A", "FG3A", "SelfOReb", "DefRebounds", "SecondChancePoints", "PlusMinus", "OffPoss", "DefPoss",
 ];
@@ -30,7 +39,7 @@ function componentValues(get: (field: string) => number): number[] {
   const values: Record<string, number> = {
     stl: get("Steals"),
     rblk: get("RecoveredBlocks"),
-    ofd: get("Offensive Fouls Drawn"),
+    ofd: get("Offensive Fouls Drawn") + get("Charge Fouls Drawn"),
     oreb: get("OffRebounds"),
     fg3m: get("FG3M"),
     ftm: get("FtPoints"),
@@ -38,7 +47,7 @@ function componentValues(get: (field: string) => number): number[] {
     lto: get("LiveBallTurnovers"),
     usg: Math.round(get("Usage") * 100) / 100,
     badf: get("ShootingFouls") + get("NonShootingPenaltyNonTakeFouls"),
-    ofc: get("Offensive Fouls"),
+    ofc: get("Offensive Fouls") + get("Charge Fouls"),
     mft: get("FTA") - get("FtPoints"),
     blkd: get("Fg2aBlocked"),
     lbfc: get("Loose Ball Fouls"),
@@ -46,16 +55,15 @@ function componentValues(get: (field: string) => number): number[] {
   return COMPONENTS.map((c) => values[c.key]);
 }
 
-type Stored = { v?: number[]; s?: number[] };
+type Stored = { s?: number[] };
 
-/** Fills in `v` for every player of a stored file, whichever format the file is in. */
+/** Works out `v` for every player of a stored file. */
 export function withComponents<P extends Stored>(file: { fields?: string[]; players: P[] }): (P & { v: number[] })[] {
   const at = new Map(file.fields?.map((f, i) => [f, i]));
   return file.players.map((p) => {
-    if (p.v) return { ...p, v: p.v };
     const get = (field: string) => {
       const i = at.get(field);
-      if (i === undefined || p.s === undefined) throw new Error(`stored file has no "${field}" column`);
+      if (i === undefined || p.s === undefined) throw new Error(`stored file has no "${field}" column: pull it again with scripts/fetch.ts`);
       return p.s[i];
     };
     return { ...p, v: componentValues(get) };
@@ -73,7 +81,11 @@ export const absentFields = (players: Stored[]): string[] =>
  * Throws when a mapped field is gone. Over two seasons every night of four or more games had at least
  * five players with each field, while a two-game night (2025-12-10) really had no loose ball fouls.
  */
-export function checkFields(players: Stored[], games: number, what: string) {
+export function checkFields(players: Stored[], games: number, what: string, season = what.slice(0, 7)) {
+  const noCharges = CHARGES.filter((f) => players.every((p) => !p.s?.[FIELDS.indexOf(f)]));
+  if (noCharges.length > 0 && games >= GAMES_WITH_A_CHARGE && season >= FIRST_WITH_CHARGES) {
+    throw new Error(`${what}: no player has ${noCharges.map((f) => `"${f}"`).join(", ")}, was it renamed?`);
+  }
   const absent = absentFields(players);
   if (absent.length === 0) return;
   const message = `${what}: no player has ${absent.map((f) => `"${f}"`).join(", ")}`;

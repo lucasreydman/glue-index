@@ -38,7 +38,7 @@ export function assembleNight(
 
 /** Throws unless `next` is safe to store in place of `stored`. */
 export function checkNight(next: RawNight, stored?: RawNight) {
-  checkFields(next.players, next.games.length, next.date);
+  checkFields(next.players, next.games.length, next.date, next.season);
   if (!stored) return;
   // Compare with what was sound in the stored file: a bad game in it is no reason to keep it.
   const sound = completeGames(stored.games, stored.players);

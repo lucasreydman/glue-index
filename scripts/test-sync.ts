@@ -39,7 +39,7 @@ function rows(games: RawGame[], drop?: string) {
           Points: n === 1 ? 50 : pts - 50, Rebounds: 5, Assists: 4, Steals: 1, RecoveredBlocks: 1,
           "Offensive Fouls Drawn": 1, OffRebounds: 1, FG3M: 2, FtPoints: 3, FTA: 4, "Loose Ball Fouls Drawn": 1,
           LiveBallTurnovers: 1, Usage: 20.834999, ShootingFouls: 1, NonShootingPenaltyNonTakeFouls: 1,
-          "Offensive Fouls": 1, Fg2aBlocked: 1, "Loose Ball Fouls": 1, "Charge Fouls Drawn": 1,
+          "Offensive Fouls": 1, Fg2aBlocked: 1, "Loose Ball Fouls": 1, "Charge Fouls Drawn": 1, "Charge Fouls": 1,
         };
         if (drop) delete row[drop];
         return toPlayer(row);
@@ -341,11 +341,11 @@ test("the ESPN slate: codes, the Cup final, postponed games and surprises", () =
   assert.throws(() => parseSlate({ events: [], leagues }, LAST), /listed game day/);
 });
 
-test("both file formats give the same components", () => {
+test("components are worked out from the stored fields, and an old file is refused", () => {
   const [p] = rows([PLAYED[0].game]);
   const [fresh] = withComponents({ fields: JSON.parse(JSON.stringify(night("2026-12-22").fields)), players: [p] });
-  assert.deepEqual(fresh.v, [1, 1, 1, 1, 2, 3, 1, 1, 20.83, 2, 1, 1, 1, 1]);
+  assert.deepEqual(fresh.v, [1, 1, 2, 1, 2, 3, 1, 1, 20.83, 2, 2, 1, 1, 1]);
   const { s: _source, ...old } = { ...p, v: fresh.v };
   void _source;
-  assert.deepEqual(withComponents({ players: [old] })[0].v, fresh.v);
+  assert.throws(() => withComponents({ players: [old as { s?: number[] }] }), /pull it again/);
 });

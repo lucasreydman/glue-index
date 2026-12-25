@@ -100,7 +100,8 @@ function backtest(season: string, logs: GameLog[]): RankCheck {
     rawCoverage: round(raw, 3),
     calendarCoverage: round(inOrder.widened, 3),
     bar: BAR,
-    shown: widened >= BAR[0] && widened <= BAR[1],
+    // Both ways of splitting the season have to reach the bar: 75.3% on random halves alone is luck.
+    shown: widened >= BAR[0] && widened <= BAR[1] && inOrder.widened >= BAR[0],
   };
 }
 

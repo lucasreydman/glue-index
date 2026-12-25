@@ -63,7 +63,8 @@ export async function syncNights(season: string, src: Sources, { full, force }: 
   // What should be on file for the most recent dates. A game still being played counts for last night only.
   const slates = new Map<string, Matchup[] | null>();
   let finals = 0;
-  let gap = false;
+  // A night in the old format lacks charges and cannot be scored.
+  let gap = [...stored.values()].some((n) => !n.fields);
   for (let back = RECENT_DAYS; back >= 1; back--) {
     const date = addDays(today, -back);
     if (seasonForDate(date) !== season) continue;
@@ -136,7 +137,7 @@ export async function syncNights(season: string, src: Sources, { full, force }: 
   /** Whether the stored file already says everything the schedule and the slate do. */
   const upToDate = (date: string) => {
     const night = stored.get(date);
-    if (!night) return false;
+    if (!night?.fields) return false;
     const sound = new Map(soundGames(night).map((g) => [g.id, g]));
     if (sound.size !== night.games.length) return false;
     const listed = schedule.get(date)!;

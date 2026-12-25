@@ -428,13 +428,6 @@ export default async function MethodPage() {
             {measured.season}, measured {mediumDate(measured.on)}).
           </li>
           <li className="cut">
-            <strong>Charges.</strong> pbpstats counts charges drawn and charges committed in separate columns of their
-            own, and those are not in GLUE at present. Only its offensive foul columns are. In {measured.season} the{" "}
-            {measured.players} qualified players drew {count(measured.chargesDrawn)} charges on top of{" "}
-            {count(measured.offensiveDrawn)} offensive fouls, and committed {count(measured.charges)} on top of{" "}
-            {count(measured.offensive)} (measured {mediumDate(measured.on)}).
-          </li>
-          <li className="cut">
             <strong>Minutes as a penalty.</strong> It punishes the players coaches trust most. Usage does that job.
           </li>
           <li className="cut">
@@ -460,8 +453,16 @@ export default async function MethodPage() {
           <code>/data/glue-{index.latest}.json</code> and <code>/data/season-{board.season}.json</code>.
         </p>
         <p>
-          Older seasons log offensive fouls and charges less consistently than recent ones. Scores are standardized
-          within each season, so comparisons inside a season hold, but treat small gaps between eras with care.
+          Scores are standardized within each season, so comparisons inside a season hold, but treat small gaps between
+          eras with care.
+        </p>
+
+        <h2>What changed</h2>
+        <p>
+          <strong>Version 1.1, December 2026.</strong> Charges count again. pbpstats moved them out of its offensive
+          foul columns into their own from 2010-11 on, and version 1.0 did not follow, so a player who took a charge got
+          nothing for it. Both columns are now added together, drawn and committed, with the same weights. Every season
+          from 2010-11 and every night was scored again.
         </p>
       </div>
     </Page>

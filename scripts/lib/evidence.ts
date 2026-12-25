@@ -12,18 +12,13 @@ const SPLITS = 20;
 const at = (key: string) => COMPONENTS.findIndex((c) => c.key === key);
 
 /**
- * Second chance points and charges are not in data/raw. These are pbpstats season totals
- * for the players with 1,000 minutes, added up by hand from the API on the date given.
+ * Measured once from pbpstats season totals for the players with 1,000 minutes, on the date given.
  */
 const MEASURED: Evidence["measured"] = {
   on: "2026-12-24",
   season: "2025-26",
   players: 279,
   secondChance: 0.72,
-  chargesDrawn: 580,
-  charges: 640,
-  offensiveDrawn: 2292,
-  offensive: 2201,
 };
 
 export type Award = Pick<AwardRow, "season" | "id" | "name" | "source">;
