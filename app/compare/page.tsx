@@ -3,13 +3,14 @@ import { Suspense } from "react";
 import { Compare, CompareSkeleton } from "@/components/Compare";
 import { GlueLine } from "@/components/GlueLine";
 import { Page } from "@/components/Page";
+import { COMPARE_TITLE } from "@/lib/compare";
 import { getIndex } from "@/lib/data";
 import { pageMeta } from "@/lib/meta";
 
 export async function generateMetadata(): Promise<Metadata> {
   const { careerSeasons } = await getIndex();
   return pageMeta({
-    title: "Compare two NBA players by GLUE",
+    title: COMPARE_TITLE,
     description: `Pick any two qualified players since ${careerSeasons.first} and see which steals, turnovers, fouls and usage put one ahead of the other. Every row adds up to the gap.`,
     path: "/compare",
     image: "/og/compare",

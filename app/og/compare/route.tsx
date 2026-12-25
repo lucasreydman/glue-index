@@ -9,5 +9,5 @@ export async function GET() {
   const { seasons } = await getIndex();
   const { season, players } = await getSeason(seasons[0]);
   const [a, b] = openingPair(players);
-  return compareCard({ ...a, season }, { ...b, season });
+  return compareCard({ ...a, season }, { ...b, season }, "Compare any two players. See where the gap comes from");
 }

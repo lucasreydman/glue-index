@@ -7,6 +7,11 @@ import { signed } from "./format";
 import { ACRONYM } from "./formula";
 import { ogFace } from "./og-face";
 
+/** A link preview. */
+const WIDE = { width: 1200, height: 630 };
+/** A picture to send: about as tall as a phone shows without opening it. */
+export const TALL = { width: 1080, height: 1350 };
+
 const PAPER = "#eef1ea";
 const INK = "#14201b";
 export const INK_2 = "#45544c";
@@ -37,7 +42,7 @@ type Card = {
   foot: string;
 };
 
-export async function render(children: React.ReactNode) {
+export async function render(children: React.ReactNode, size = WIDE) {
   const [display, sans, mono] = await fonts;
   return new ImageResponse(
     (
@@ -67,8 +72,7 @@ export async function render(children: React.ReactNode) {
       </div>
     ),
     {
-      width: 1200,
-      height: 630,
+      ...size,
       fonts: [
         { name: "Display", data: display, weight: 600, style: "normal" },
         { name: "Sans", data: sans, weight: 400, style: "normal" },
@@ -77,6 +81,53 @@ export async function render(children: React.ReactNode) {
     },
   );
 }
+
+/** A bust standing on whatever is under it, or his initials when there is no photo. `height` is of a 26:19 picture. */
+export function OgBust({ face, name, height }: { face: string | null; name: string; height: number }) {
+  if (face) {
+    // eslint-disable-next-line @next/next/no-img-element
+    return <img src={face} alt="" width={Math.round((height * 26) / 19)} height={height} />;
+  }
+  return (
+    <div
+      style={{
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "center",
+        width: height,
+        height,
+        background: LINE,
+        fontFamily: "Display",
+        fontSize: height * 0.5,
+        color: INK_2,
+      }}
+    >
+      {initials(name)}
+    </div>
+  );
+}
+
+export const initials = (name: string) =>
+  name
+    .split(" ")
+    .slice(0, 2)
+    .map((w) => w[0])
+    .join("");
+
+/** The highlighter, drawn behind a line of display type. */
+export function Marked({ children, size, on = true }: { children: string; size: number; on?: boolean }) {
+  return (
+    <div style={{ display: "flex", position: "relative", alignSelf: "flex-start" }}>
+      {on && (
+        <div style={{ position: "absolute", left: -8, right: -8, top: size * 0.56, height: size * 0.32, background: MARK }} />
+      )}
+      <span style={{ fontFamily: "Display", fontSize: size, lineHeight: 1, whiteSpace: "nowrap" }}>{children}</span>
+    </div>
+  );
+}
+
+/** The largest size, up to `most`, at which a line of display type fits `width`. The face averages 0.4em a letter. */
+export const fitType = (text: string, width: number, most: number) => Math.min(most, Math.floor(width / (text.length * 0.4)));
 
 /** A name, its score and the reasons for it. */
 export async function card({ id, kicker, name, score, rows, foot }: Card) {

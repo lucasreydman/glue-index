@@ -1,9 +1,20 @@
 // Two players' scores as a bridge: start at one score, add what each column is worth, end at the other.
 // Works in hundredths, so the rows on screen add up to the gap on screen. Runs in the browser.
 import { COMPONENTS, USAGE_INDEX } from "./formula.ts";
-import type { Line } from "./types.ts";
+import type { Line, SeasonBoard } from "./types.ts";
 
-export type Compared = Pick<Line, "id" | "name" | "glue" | "v" | "c" | "rankLow" | "rankHigh"> & { season: string };
+export type Compared = Pick<Line, "id" | "name" | "team" | "glue" | "v" | "c" | "rankLow" | "rankHigh"> & { season: string };
+
+/** What a side needs of its season. The server sends only the two players, the browser loads everyone. */
+export type CompareBoard = Pick<SeasonBoard, "season" | "inProgress" | "minMinutes" | "players"> & { of: number };
+
+export const compareBoard = ({ season, inProgress, minMinutes, players }: SeasonBoard): CompareBoard => ({
+  season,
+  inProgress,
+  minMinutes,
+  players,
+  of: players.length,
+});
 
 /** One column, and how far it moves the score from a's towards b's, in hundredths. */
 export type Step = { i: number; gap: number };
@@ -117,7 +128,38 @@ export function settle(a: Compared, b: Compared, inProgress: boolean): string {
   return `${text.join(". ")}.`;
 }
 
-/** The address of a comparison. The second season appears only when it differs. */
+export const COMPARE_TITLE = "Compare two NBA players by GLUE";
+
+/** "Derrick White vs Victor Wembanyama by GLUE, 2026-27" */
+export function pairTitle(a: Compared, b: Compared): string {
+  if (a.id === b.id) return `${a.name}, ${a.season} vs ${b.season} by GLUE`;
+  if (a.season === b.season) return `${a.name} vs ${b.name} by GLUE, ${a.season}`;
+  return `${a.season} ${a.name} vs ${b.season} ${b.name} by GLUE`;
+}
+
+/** Two players, each in a season. */
+export type Pair = { a: string; b: string; season: string; bseason: string };
+
+/** The address of a finished comparison: /compare/2026-27/ID/ID, or /compare/2026-27/ID/2012-13/ID. */
+export function pairPath({ a, b, season, bseason }: Pair): string {
+  return `/compare/${season}/${a}/${bseason === season ? "" : `${bseason}/`}${b}`;
+}
+
+/** Reads what follows /compare/ in that address. */
+export function readPair(parts: string[]): Pair | null {
+  const [season, a, ...rest] = parts;
+  if (rest.length === 1 && rest[0] !== a) return { a, b: rest[0], season, bseason: season };
+  if (rest.length === 2 && rest[0] !== season) return { a, b: rest[1], season, bseason: rest[0] };
+  return null;
+}
+
+/** The order a pair is shared and listed in, whichever side each player is on. */
+export function inOrder(p: Pair): Pair {
+  const ordered = p.a === p.b ? p.season < p.bseason : Number(p.a) < Number(p.b);
+  return ordered ? p : { a: p.b, b: p.a, season: p.bseason, bseason: p.season };
+}
+
+/** The address while a side is empty, or its player is not on that board. */
 export function comparePath(side: { a?: string | null; b?: string | null; season: string; bseason?: string }): string {
   const q = new URLSearchParams();
   if (side.a) q.set("a", side.a);

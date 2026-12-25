@@ -1,3 +1,4 @@
+import { type Compared, type CompareBoard, compareBoard, readPair } from "./compare";
 import { getIndex, getNight, getSeason } from "./data";
 import { ordinal, shortDate, signed } from "./format";
 import { type Scope, context, scopeOf, shareLink, where } from "./scope";
@@ -53,6 +54,24 @@ export async function seasonCard(season: string, id: string): Promise<Scorecard 
   if (!line) return null;
   const kicker = `${season} season${inProgress ? " so far" : ""}`;
   return build({ line, mean, scope: scopeOf.season(season, players.length, inProgress), kicker, kind: "season" });
+}
+
+export type Comparison = { a: Compared; b: Compared; inProgress: boolean; boards: Record<string, CompareBoard> };
+
+/** Two players side by side. Null unless both have a score in the seasons asked for. */
+export async function comparison(parts: string[]): Promise<Comparison | null> {
+  const pair = readPair(parts);
+  const { seasons } = await getIndex();
+  if (!pair || !seasons.includes(pair.season) || !seasons.includes(pair.bseason)) return null;
+  const [one, two] = await Promise.all([getSeason(pair.season), getSeason(pair.bseason)]);
+  const a = one.players.find((l) => l.id === pair.a);
+  const b = two.players.find((l) => l.id === pair.b);
+  if (!a || !b) return null;
+  const boards = {
+    [one.season]: { ...compareBoard(one), players: one === two ? [a, b] : [a] },
+    ...(one !== two && { [two.season]: { ...compareBoard(two), players: [b] } }),
+  };
+  return { a: { ...a, season: one.season }, b: { ...b, season: two.season }, inProgress: one.inProgress, boards };
 }
 
 export const cardShare = (card: Scorecard) => shareLink(card.scope, card.line);
