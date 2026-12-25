@@ -20,7 +20,7 @@ import { CREDIT_INDEXES, DEBIT_INDEXES, componentValue, count, mediumDate, money
 import { pageMeta } from "@/lib/meta";
 import { scopeOf, shareLink } from "@/lib/scope";
 import { nightCard } from "@/lib/scorecard";
-import { teamFor, teamName } from "@/lib/teams";
+import { oldTeamName, teamFor, teamName } from "@/lib/teams";
 import type { PlayerSeason } from "@/lib/types";
 
 type Props = { params: Promise<{ id: string }> };
@@ -133,7 +133,7 @@ export default async function PlayerPage({ params }: Props) {
                   {teamName(club)}
                 </Link>
               ) : (
-                team
+                oldTeamName(team)
               )}
             </>
           }

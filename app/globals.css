@@ -3321,7 +3321,9 @@ html:has(.finder[open]) {
 
 .team-run {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 4px 0;
 }
 
 @media (max-width: 960px) {
