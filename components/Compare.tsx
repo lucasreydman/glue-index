@@ -167,7 +167,6 @@ export function Compare({ seasons }: { seasons: string[] }) {
             seasons={seasons}
             load={load}
             exclude={(s) => (open === "a" ? (s === bseason ? ids.b : null) : s === season ? ids.a : null)}
-            focus={picking !== null}
             onPick={async (id, s) => {
               const to = open === "a" ? { a: id, season: s, bseason } : { b: id, bseason: s };
               if (!(await go(to))) return;
