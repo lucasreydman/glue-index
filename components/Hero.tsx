@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
+import { signed } from "@/lib/format";
 import { Bust } from "./Face";
-import { CountUp } from "./CountUp";
 
 type Props = {
   id: string;
@@ -50,9 +50,7 @@ export function Hero({ id, name, team, kicker, glue, note, heading }: Props) {
         {heading(<NameLines name={name} />)}
         {glue !== undefined && (
           <p className="hero-score">
-            <span className={`figure ${glue < 0 ? "down" : ""}`}>
-              <CountUp value={glue} />
-            </span>
+            <span className={`figure ${glue < 0 ? "down" : ""}`}>{signed(glue)}</span>
             {note && <span className="meta">{note}</span>}
           </p>
         )}

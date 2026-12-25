@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CompareWith } from "@/components/CompareWith";
-import { CountUp } from "@/components/CountUp";
 import { TeamLogo } from "@/components/Face";
 import { BestNights, GameLog } from "@/components/GameLog";
 import { GlueLine } from "@/components/GlueLine";
@@ -147,27 +146,21 @@ export default async function PlayerPage({ params }: Props) {
         <dl className="figures">
           <div>
             <dt>Career GLUE</dt>
-            <dd className={career.glue < 0 ? "down" : undefined}>
-              <CountUp value={career.glue} />
-            </dd>
+            <dd className={career.glue < 0 ? "down" : undefined}>{signed(career.glue)}</dd>
             <dd className="figure-note">
               rank {count(career.rank)} of {count(careers.length)}
             </dd>
           </div>
           <div>
             <dt>Per season</dt>
-            <dd className={career.avg < 0 ? "down" : undefined}>
-              <CountUp value={career.avg} />
-            </dd>
+            <dd className={career.avg < 0 ? "down" : undefined}>{signed(career.avg)}</dd>
             <dd className="figure-note">
               over {career.seasons} completed {career.seasons === 1 ? "season" : "seasons"}
             </dd>
           </div>
           <div>
             <dt>Best season</dt>
-            <dd className={career.best.glue < 0 ? "down" : undefined}>
-              <CountUp value={career.best.glue} />
-            </dd>
+            <dd className={career.best.glue < 0 ? "down" : undefined}>{signed(career.best.glue)}</dd>
             <dd className="figure-note">
               <Link href={`/season/${career.best.season}`}>{career.best.season}</Link>
             </dd>
