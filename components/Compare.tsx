@@ -2,7 +2,7 @@
 
 import { ArrowLeftRight } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { type Compared, comparePath, openingPair, result, settle } from "@/lib/compare";
 import type { Line, SeasonBoard } from "@/lib/types";
 import { BridgeTable } from "./BridgeTable";
@@ -40,13 +40,16 @@ export function Compare({ seasons }: { seasons: string[] }) {
   const params = useSearchParams();
   const [loaded, setLoaded] = useState<Record<string, SeasonBoard>>({});
   const [failed, setFailed] = useState(false);
-  const [busy, setBusy] = useState(false);
+  /** What the season menu shows while a choice is on its way: a season, or "" for two different ones. */
+  const [wanted, setWanted] = useState<string | null>(null);
+  /** Counts choices, so a slow answer to an older one is dropped. */
+  const turn = useRef(0);
   const [picking, setPicking] = useState<SideKey | null>(null);
 
   const known = (s: string | null) => (s && seasons.includes(s) ? s : null);
   const season = known(params.get("season")) ?? seasons[0];
   const bseason = known(params.get("bseason")) ?? season;
-  const asked = params.get("season");
+  const unknown = [params.get("season"), params.get("bseason")].filter((s) => s && !known(s));
   const boardA = loaded[season];
   const boardB = loaded[bseason];
 
@@ -69,6 +72,14 @@ export function Compare({ seasons }: { seasons: string[] }) {
       here = false;
     };
   }, [season, bseason]);
+
+  // Leaving the page is a choice too: its address is no longer this page's to change.
+  useEffect(
+    () => () => {
+      turn.current++;
+    },
+    [],
+  );
 
   const retry = () => fetchBoards(season, bseason).then(() => setFailed(false), () => {});
 
@@ -97,17 +108,19 @@ export function Compare({ seasons }: { seasons: string[] }) {
   /** Loads what the new address needs first, so the old comparison stays up until the new one is ready. */
   const go = async (next: { a?: string | null; b?: string | null; season?: string; bseason?: string }) => {
     const to = { ...ids, season, bseason, ...next };
-    setBusy(true);
+    const mine = ++turn.current;
+    setWanted(to.season === to.bseason ? to.season : "");
     try {
       await fetchBoards(to.season, to.bseason);
+      if (mine !== turn.current) return false;
       setFailed(false);
       window.history.replaceState(null, "", comparePath(to));
       return true;
     } catch {
-      setFailed(true);
+      if (mine === turn.current) setFailed(true);
       return false;
     } finally {
-      setBusy(false);
+      if (mine === turn.current) setWanted(null);
     }
   };
 
@@ -117,6 +130,7 @@ export function Compare({ seasons }: { seasons: string[] }) {
   const b: Compared | null = lineB ? { ...lineB, season: bseason } : null;
   const ready = a && b && !same;
   const inProgress = boardA.inProgress;
+  const menu = wanted ?? (season === bseason ? season : "");
   // Someone who arrived with one player is here to pick the other.
   const open = picking ?? (ids.a && !ids.b ? "b" : ids.b && !ids.a ? "a" : null);
 
@@ -134,11 +148,11 @@ export function Compare({ seasons }: { seasons: string[] }) {
   );
 
   return (
-    <div className="compare" data-busy={busy || undefined}>
+    <div className="compare" data-busy={wanted !== null || undefined}>
       <div className="card compare-top">
-        {asked && !known(asked) && (
+        {unknown.length > 0 && (
           <p className="form-note compare-unknown">
-            There are no {asked} scores. This is {season}
+            There are no {[...new Set(unknown)].join(" or ")} scores. This is {season}
           </p>
         )}
         <div className="compare-sides">
@@ -179,10 +193,10 @@ export function Compare({ seasons }: { seasons: string[] }) {
           <label className="select">
             <span className="sr-only">Season for both players</span>
             <select
-              value={season === bseason ? season : ""}
+              value={menu}
               onChange={(e) => go({ season: e.target.value, bseason: e.target.value })}
             >
-              {season !== bseason && (
+              {menu === "" && (
                 <option value="" disabled>
                   Two seasons
                 </option>

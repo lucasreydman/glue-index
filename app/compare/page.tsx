@@ -24,13 +24,14 @@ export default async function ComparePage() {
         <h1 className="page-title">Compare two players</h1>
         <GlueLine />
       </header>
+      <noscript>
+        <style>{".compare-wait { display: none }"}</style>
+        <p className="empty">This page needs JavaScript. Every player page has the full ledger without it.</p>
+      </noscript>
       {/* the pair is in the address, which only the browser knows */}
       <Suspense fallback={<CompareSkeleton />}>
         <Compare seasons={seasons} />
       </Suspense>
-      <noscript>
-        <p className="empty">This page needs JavaScript. Every player page has the full ledger without it.</p>
-      </noscript>
     </Page>
   );
 }
