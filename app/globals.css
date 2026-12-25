@@ -2429,6 +2429,21 @@ html:has(.finder[open]) {
   }
 }
 
+/* six links and the search button beside the name */
+@media (min-width: 721px) and (max-width: 860px) {
+  .site-header-inner {
+    gap: 12px;
+  }
+
+  .site-header .nav {
+    gap: 0;
+  }
+
+  .site-header .nav-link {
+    padding: 0 8px;
+  }
+}
+
 /* iOS zooms the page into any field with smaller type */
 @media (pointer: coarse) {
   .search input,
