@@ -20,11 +20,25 @@ pbpstats.com ──▶ scripts/fetch.ts ──▶ data/raw/        (committed)
                               next build ──▶ static site on Vercel
 ```
 
-- **Nightly.** `.github/workflows/nightly.yml` runs at 09:15 UTC. It pulls every game date not yet
-  stored, re-pulls the two most recent nights for stat corrections, refreshes the current season's
-  totals and commits `data/raw`. The push triggers a Vercel build, which scores everything again.
-- **Raw data is the only thing stored.** Scores are always recomputed from it, so a formula change
-  needs no re-fetch.
+- **Nightly.** `.github/workflows/nightly.yml` is scheduled every hour, because GitHub starts scheduled
+  runs hours late. A run first asks ESPN's scoreboard which games were played. If they are all stored it
+  stops there. If not, it compares the whole season with the pbpstats schedule and pulls every night that
+  is missing, partial or different. Between midnight and 9:30am Eastern it stays on and looks again every
+  15 minutes until last night is complete.
+- **Partial nights are published.** A game counts once both teams have rows and their player points add up
+  to the final score. The rest of the slate is listed under `missing` until it does. A pull that would
+  lose a stored game or player is refused.
+- **After a new night** the two before it are pulled again for stat corrections, and season totals and
+  contracts are refreshed. Otherwise those two refresh once a week, which also keeps GitHub from switching
+  the schedule off after 60 days without a commit.
+- **Pushing** `data/raw` to main triggers a Vercel build, which scores everything again.
+- **A red run** means something went wrong: a source was down, a check failed or the push did not get
+  through. A game that is merely late does not fail the run.
+- **Raw data is the only thing stored.** Scores are always recomputed from it. Files with a `fields` list
+  hold pbpstats' own columns (see [`scripts/lib/fields.ts`](scripts/lib/fields.ts)), including some the
+  formula does not use, so a formula change needs no re-pull. Older files without it hold only the
+  14 finished components. New weights work on those too, a new component does not:
+  `sync <season> --force` pulls the nights again and `seasons` the totals.
 - **Single games** are scored against the season to date, not the night's slate. See `/method`.
 
 ## Commands
@@ -34,16 +48,20 @@ pbpstats.com ──▶ scripts/fetch.ts ──▶ data/raw/        (committed)
 | `pnpm dev` | Run the site locally (run `pnpm data` first) |
 | `pnpm data` | Score `data/raw` into `data/site` and `public/data` |
 | `pnpm build` | `pnpm data`, then build the static site |
-| `pnpm nightly` | What the cron job runs: pull new nights and the current season |
-| `node scripts/fetch.ts nights 2025-26` | Backfill every night of a season. Resumable |
+| `pnpm nightly` | What the cron job runs, once and without publishing |
+| `pnpm test` | Run the nightly job against made-up sources |
+| `pnpm typecheck` | Type check, with Next.js route types generated first |
+| `node scripts/fetch.ts sync 2025-26` | Repair or backfill any night of a season. Resumable |
+| `node scripts/fetch.ts sync 2025-26 --force` | Pull every night of a season again. Slow, one request per date |
 | `node scripts/fetch.ts seasons 2005-06 2026-27` | Refresh season totals for a range |
 
 Requires Node 24 or later, which runs the TypeScript scripts directly.
 
 ## JSON
 
-- `/data/latest.json`: the most recent night
+- `/data/latest.json`: the most recent night. Has `missing` while a game is still to come
 - `/data/glue-YYYY-MM-DD.json`: any scored night
-- `/data/season-YYYY-YY.json`: a season leaderboard
+- `/data/season-YYYY-YY.json`: a season leaderboard. `settled` is false in the first 20 games of a season
 
-Data from [pbpstats.com](https://www.pbpstats.com). Not affiliated with the NBA.
+Data from [pbpstats.com](https://www.pbpstats.com). Slates from ESPN, contracts from Basketball
+Reference. Not affiliated with the NBA.

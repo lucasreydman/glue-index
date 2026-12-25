@@ -2,14 +2,14 @@
 import { mkdir, readFile, writeFile, readdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
-import { COMPONENTS } from "../../lib/formula.ts";
+import { FIELDS, num, sourceValues } from "./fields.ts";
+import type { Row } from "./fields.ts";
 
 const API = "https://api.pbpstats.com";
 export const ROOT = path.resolve(import.meta.dirname, "..", "..");
-export const RAW = path.join(ROOT, "data", "raw");
+/** GLUE_RAW points the scripts at another folder, for tests. */
+export const RAW = process.env.GLUE_RAW ?? path.join(ROOT, "data", "raw");
 export const SEASON_TYPE = "Regular Season";
-
-export type Row = Record<string, string | number | null | undefined>;
 
 export type RawPlayer = {
   id: string;
@@ -17,16 +17,35 @@ export type RawPlayer = {
   team: string;
   sec: number;
   gp: number;
-  /** Component values in COMPONENTS order. */
-  v: number[];
+  /** Source values, in the order of the file's `fields`. */
+  s?: number[];
+  /** Component values in COMPONENTS order. Only in files from before `fields` existed. */
+  v?: number[];
   pts: number;
   reb: number;
   ast: number;
 };
 
 export type RawGame = { id: string; home: string; away: string; homePts: number; awayPts: number };
-export type RawNight = { date: string; season: string; games: RawGame[]; players: RawPlayer[] };
-export type RawSeason = { season: string; fetchedAt: string; players: RawPlayer[] };
+export type Matchup = { home: string; away: string };
+export type RawNight = {
+  date: string;
+  season: string;
+  games: RawGame[];
+  /** Games on the slate that are not in `games` yet. */
+  missing?: Matchup[];
+  fields?: string[];
+  players: RawPlayer[];
+};
+export type RawSeason = {
+  season: string;
+  fetchedAt: string;
+  /** Last stored night and number of stored games when the totals were pulled. */
+  through?: string;
+  games?: number;
+  fields?: string[];
+  players: RawPlayer[];
+};
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -50,39 +69,17 @@ export async function api<T>(endpoint: string, params: Record<string, string>): 
   throw new Error(`pbpstats request failed: ${url}: ${lastError}`);
 }
 
-const num = (row: Row, key: string) => Number(row[key] ?? 0) || 0;
-
-function componentValues(row: Row): number[] {
-  const values: Record<string, number> = {
-    stl: num(row, "Steals"),
-    rblk: num(row, "RecoveredBlocks"),
-    ofd: num(row, "Offensive Fouls Drawn"),
-    oreb: num(row, "OffRebounds"),
-    fg3m: num(row, "FG3M"),
-    ftm: num(row, "FtPoints"),
-    lbfd: num(row, "Loose Ball Fouls Drawn"),
-    lto: num(row, "LiveBallTurnovers"),
-    usg: Math.round(num(row, "Usage") * 100) / 100,
-    badf: num(row, "ShootingFouls") + num(row, "NonShootingPenaltyNonTakeFouls"),
-    ofc: num(row, "Offensive Fouls"),
-    mft: num(row, "FTA") - num(row, "FtPoints"),
-    blkd: num(row, "Fg2aBlocked"),
-    lbfc: num(row, "Loose Ball Fouls"),
-  };
-  return COMPONENTS.map((c) => values[c.key]);
-}
-
-function toPlayer(row: Row): RawPlayer {
+export function toPlayer(row: Row): RawPlayer {
   return {
     id: String(row.EntityId),
     name: String(row.Name),
     team: String(row.TeamAbbreviation ?? ""),
     sec: num(row, "SecondsPlayed"),
     gp: num(row, "GamesPlayed"),
-    v: componentValues(row),
     pts: num(row, "Points"),
     reb: num(row, "Rebounds"),
     ast: num(row, "Assists"),
+    s: sourceValues(row),
   };
 }
 
@@ -134,11 +131,6 @@ export function previousSeason(season: string): string {
   return `${start}-${String((start + 1) % 100).padStart(2, "0")}`;
 }
 
-/** Today's date in US Eastern time, where the NBA schedule lives. */
-export function todayEastern(): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date());
-}
-
 export const nightPath = (season: string, date: string) => path.join(RAW, "nights", season, `${date}.json`);
 export const seasonPath = (season: string) => path.join(RAW, "seasons", `${season}.json`);
 
@@ -161,9 +153,4 @@ export async function listDirs(dir: string): Promise<string[]> {
   return (await readdir(dir, { withFileTypes: true })).filter((d) => d.isDirectory()).map((d) => d.name).sort();
 }
 
-export async function fetchNight(season: string, date: string, games: RawGame[]): Promise<RawNight> {
-  const players = await fetchTotals(season, date);
-  return { date, season, games, players };
-}
-
-export { sleep, existsSync };
+export { FIELDS, sleep, existsSync };
