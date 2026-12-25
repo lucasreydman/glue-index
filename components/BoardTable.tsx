@@ -140,6 +140,13 @@ export function BoardTable({ id, rows, kind, title, mean, sd, games, scope }: Pr
     window.history.back();
   };
 
+  const showAll = () => {
+    const { scrollX, scrollY } = window;
+    flushSync(showMore);
+    // The rows go in under the reader's finger. Browsers would rather hold on to the last three and jump to the end.
+    window.scrollTo({ left: scrollX, top: scrollY, behavior: "instant" });
+  };
+
   const header = (key: SortKey, label: string, title?: string, className = "num") => (
     <SortHeader
       key={key}
@@ -279,7 +286,7 @@ export function BoardTable({ id, rows, kind, title, mean, sd, games, scope }: Pr
                   {short && i === Math.min(tail, limit) && (
                     <tr className="only-phone board-gap">
                       <td colSpan={columns}>
-                        <button type="button" className="show-more" onClick={showMore}>
+                        <button type="button" className="show-more" onClick={showAll}>
                           Show all {visible.length}
                         </button>
                       </td>
