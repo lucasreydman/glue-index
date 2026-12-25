@@ -1,4 +1,4 @@
-// GLUE v1.0 — Gritty, Low-Usage, Errorless.
+// GLUE v1.1 — Gritty, Low-Usage, Errorless.
 // The single source of truth for components and weights. Imported by both the
 // data pipeline (scripts/) and the site, so it must stay dependency-free.
 
@@ -40,8 +40,8 @@ export const COMPONENTS: readonly Component[] = [
     short: "OFD",
     weight: 0.9,
     side: "credit",
-    source: "Offensive Fouls Drawn",
-    why: "Ends the possession and puts a foul on an opponent",
+    source: "Offensive Fouls Drawn + Charge Fouls Drawn",
+    why: "Taking a charge, or beating a player to the spot. Ends the possession and puts a foul on an opponent",
   },
   {
     key: "oreb",
@@ -77,7 +77,7 @@ export const COMPONENTS: readonly Component[] = [
     weight: 0.4,
     side: "credit",
     source: "Loose Ball Fouls Drawn",
-    why: "Winning the scrum. Trimmed because it tracks offensive rebounding (r = 0.78)",
+    why: "Winning the scrum. Trimmed because it tracks offensive rebounding",
   },
   {
     key: "lto",
@@ -112,8 +112,8 @@ export const COMPONENTS: readonly Component[] = [
     short: "OFC",
     weight: -0.5,
     side: "debit",
-    source: "Offensive Fouls",
-    why: "The mirror of offensive fouls drawn",
+    source: "Offensive Fouls + Charge Fouls",
+    why: "The mirror of offensive fouls drawn, charges included",
   },
   {
     key: "mft",
@@ -157,4 +157,4 @@ export const BASELINE_MIN_GAMES = 3000;
 export const STAR_USAGE = 27;
 
 export const ACRONYM = "Gritty, Low-Usage, Errorless";
-export const VERSION = "1.0";
+export const VERSION = "1.1";

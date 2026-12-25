@@ -1,22 +1,29 @@
+import { ChevronDown } from "lucide-react";
 import Link from "next/link";
-import { count, signed } from "@/lib/format";
+import type { ReactNode } from "react";
+import { signed, tone } from "@/lib/format";
+import { type Scope, context, shareLink, where } from "@/lib/scope";
 import type { Line } from "@/lib/types";
-import { CountUp } from "./CountUp";
+import { lineRows } from "@/lib/verdict";
+import { Face, TeamLogo } from "./Face";
+import { Hero } from "./Hero";
 import { Ledger } from "./Ledger";
+import { RowJump } from "./rowLink";
+import { ShareButton } from "./ShareButton";
 import { Strip, stripScale } from "./Strip";
 
-type Props = { lines: Line[]; kind: "night" | "season"; runnersTitle: string };
+type Props = {
+  lines: Line[];
+  kind: "night" | "season";
+  runnersTitle: string;
+  /** The board the leader's score can be shared from. */
+  scope?: Scope;
+  /** What the leader did, in words. */
+  verdict?: ReactNode;
+};
 
-function context(line: Line, kind: Props["kind"]): string {
-  if (kind === "night") {
-    const where = line.opp ? `${line.team} ${line.home ? "vs" : "at"} ${line.opp}` : line.team;
-    return `${where} · ${Math.round(line.min)} min · ${line.pts} pts, ${line.reb} reb, ${line.ast} ast`;
-  }
-  return `${line.team} · ${line.gp} games · ${count(line.min)} min`;
-}
-
-/** The top of a board: the leader's full ledger beside the next nine. */
-export function Lead({ lines, kind, runnersTitle }: Props) {
+/** The top of a board: the leader's full ledger beside the next nine. On a phone the ledger is behind a button. */
+export function Lead({ lines, kind, runnersTitle, scope, verdict }: Props) {
   const [first, ...rest] = lines;
   if (!first) return null;
   const runners = rest.slice(0, 9);
@@ -28,14 +35,19 @@ export function Lead({ lines, kind, runnersTitle }: Props) {
       {items.map((l) => (
         <li key={l.id} className="runner">
           <span className="num runner-rank">{l.rank}</span>
+          <Face id={l.id} name={l.name} size={40} />
           <span className="runner-who">
             <Link href={`/player/${l.id}`}>{l.name}</Link>
-            <span className="runner-team">
-              {kind === "night" && l.opp ? `${l.team} ${l.home ? "vs" : "at"} ${l.opp}` : l.team}
+            <span className="runner-team with-logo">
+              <TeamLogo code={l.team} size={16} />
+              {where(l)}
             </span>
           </span>
           <Strip c={l.c} scale={scale} />
-          <span className={`num runner-score ${l.glue < 0 ? "down" : ""}`}>{signed(l.glue)}</span>
+          <RowJump id={l.id} className={`num runner-score ${l.glue < 0 ? "down" : ""}`}>
+            <span className="sr-only">Ledger for {l.name}, </span>
+            {signed(l.glue)}
+          </RowJump>
         </li>
       ))}
     </ol>
@@ -44,24 +56,56 @@ export function Lead({ lines, kind, runnersTitle }: Props) {
   return (
     <section className="lead">
       <article className="card lead-card">
-        <header className="lead-head">
-          <div>
-            <p className="meta">Rank 1</p>
-            <h2 className="lead-name">
+        <Hero
+          id={first.id}
+          name={first.name}
+          team={first.team}
+          kicker="Rank 1 by GLUE"
+          glue={first.glue}
+          heading={(name) => (
+            <h2 className="hero-name">
               <Link href={`/player/${first.id}`}>
-                <mark>{first.name}</mark>
+                <mark>{name}</mark>
               </Link>
             </h2>
-            <p className="lead-context">{context(first, kind)}</p>
-          </div>
-          <p className="lead-score">
-            <span className="meta">GLUE</span>
-            <span className={`figure ${first.glue < 0 ? "down" : ""}`}>
-              <CountUp value={first.glue} />
-            </span>
-          </p>
-        </header>
+          )}
+        />
+        <p className="lead-context with-logo">
+          <TeamLogo code={first.team} size={20} eager />
+          <span>
+            {where(first)} · {context(first, kind)}
+          </span>
+        </p>
+        {verdict ?? (
+          <ul className="lead-reasons only-phone">
+            {lineRows(first, 2).map((r) => (
+              <li key={r.label}>
+                {r.label} <span className={`num ${tone(r.value)}`}>{signed(r.value)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        {/* app/globals.css hides the ledger while this is shut, and only on a phone */}
+        <details className="lead-more" suppressHydrationWarning>
+          <summary className="action">
+            Full ledger
+            <ChevronDown size={16} strokeWidth={1.5} aria-hidden="true" />
+          </summary>
+        </details>
+        {/* A link to the leader opens his ledger while the page is still being read in, so nothing moves afterwards. */}
+        <script
+          type={typeof window === "undefined" ? "text/javascript" : "text/plain"}
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{
+            __html: `if(new URLSearchParams(location.search).get("p")==="${first.id}")document.currentScript.previousElementSibling.open=true`,
+          }}
+        />
         <Ledger v={first.v} c={first.c} glue={first.glue} />
+        {scope && (
+          <div className="actions">
+            <ShareButton {...shareLink(scope, first)} />
+          </div>
+        )}
       </article>
 
       <div className="runners">

@@ -3,7 +3,10 @@ import { Board } from "@/components/Board";
 import { Page } from "@/components/Page";
 import { SeasonHead } from "@/components/SeasonHead";
 import { getIndex, getSeason } from "@/lib/data";
-import { STAR_USAGE, USAGE_INDEX } from "@/lib/formula";
+import { signed } from "@/lib/format";
+import { pageMeta } from "@/lib/meta";
+import { STAR_USAGE } from "@/lib/formula";
+import { starLines, starList } from "@/lib/lists";
 
 type Props = { params: Promise<{ season: string }> };
 
@@ -16,34 +19,46 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { season } = await params;
-  return { title: `Gluiest stars, ${season}` };
+  const stars = starLines(await getSeason(season));
+  const top = stars[0] ? `${stars[0].name} is first of ${stars.length} at ${signed(stars[0].glue)}. ` : "";
+  return pageMeta({
+    title: `Gluiest NBA stars, ${season}`,
+    description: `${top}Players at ${STAR_USAGE}% usage or more in ${season}, ranked by the possessions they win and the mistakes they avoid.`,
+    path: `/season/${season}/stars`,
+    image: stars[0] && `/og/season/${season}/stars`,
+  });
 }
 
 export default async function StarsPage({ params }: Props) {
   const { season } = await params;
-  const [board, index] = await Promise.all([getSeason(season), getIndex()]);
-
-  // Scores are unchanged: stars are still measured against every qualified player.
-  const stars = board.players
-    .filter((l) => l.v[USAGE_INDEX] >= STAR_USAGE)
-    .map((l, i) => ({ ...l, rank: i + 1 }));
+  const [board, index, list] = await Promise.all([getSeason(season), getIndex(), starList(season)]);
+  const stars = starLines(board);
   const positive = stars.filter((l) => l.glue > 0).length;
 
   return (
     <Page id={`stars-${season}`}>
-      <SeasonHead board={board} index={index} view="stars" label="Gluiest stars">
+      <SeasonHead board={board} index={index} view="stars" label="Gluiest stars" shareText={list?.text}>
         <span className="nowrap">
-          {stars.length} qualified players at {STAR_USAGE}%+ usage
+          {stars.length} players at {STAR_USAGE}%+ usage
         </span>{" "}
         ·{" "}
         <span className="nowrap">
           {positive} {positive === 1 ? "scores" : "score"} above zero
-        </span>{" "}
-        · <span className="nowrap">scored against the whole league, ranked among themselves</span>
+        </span>
       </SeasonHead>
 
       {stars.length > 0 ? (
-        <Board lines={stars} kind="season" runnersTitle="Next nine" tableTitle="Every star" />
+        <>
+          <Board
+            id={`stars-${season}`}
+            lines={stars}
+            kind="season"
+            runnersTitle="Next nine"
+            tableTitle="Every star"
+            sharedAsList
+          />
+          <p className="baseline">Qualified players, scored against the whole league</p>
+        </>
       ) : (
         <p className="empty">No qualified player is at {STAR_USAGE}% usage yet</p>
       )}

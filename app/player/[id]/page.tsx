@@ -1,13 +1,27 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CountUp } from "@/components/CountUp";
+import type { CSSProperties } from "react";
+import { CompareWith } from "@/components/CompareWith";
+import { TeamLogo } from "@/components/Face";
+import { BestNights, GameLog } from "@/components/GameLog";
+import { GlueLine } from "@/components/GlueLine";
+import { Hero } from "@/components/Hero";
 import { Ledger } from "@/components/Ledger";
 import { Page } from "@/components/Page";
+import { PlayerForm } from "@/components/PlayerForm";
+import { RankBar } from "@/components/RankBar";
+import { ShareButton } from "@/components/ShareButton";
 import { Strip, stripScale } from "@/components/Strip";
+import { TeamLinks } from "@/components/TeamLink";
+import { Verdict } from "@/components/Verdict";
 import { getCareers, getIndex, getPlayer } from "@/lib/data";
 import { COMPONENTS } from "@/lib/formula";
-import { CREDIT_INDEXES, DEBIT_INDEXES, componentValue, count, money, shortDate, signed } from "@/lib/format";
-import type { PlayerGame, PlayerSeason } from "@/lib/types";
+import { CREDIT_INDEXES, DEBIT_INDEXES, componentValue, count, mediumDate, money, ordinal, signed } from "@/lib/format";
+import { pageMeta } from "@/lib/meta";
+import { scopeOf, shareLink } from "@/lib/scope";
+import { nightCard } from "@/lib/scorecard";
+import { oldTeamName, teamFor, teamName } from "@/lib/teams";
+import type { PlayerSeason } from "@/lib/types";
 
 type Props = { params: Promise<{ id: string }> };
 
@@ -20,15 +34,28 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { id } = await params;
-  const index = await getIndex();
-  return { title: index.names[id] };
+  const { name, seasons, games, latest, verdict } = await getPlayer(id);
+  const last = latest ? games.at(-1)! : seasons.at(-1);
+  const place =
+    last && `${signed(last.glue)}, ${ordinal(last.rank)} of ${last.of} ${latest ? `on ${mediumDate(latest)}` : `in ${last.season}`}`;
+  return pageMeta({
+    title: place ? `${name} GLUE: ${place}` : `${name}: GLUE game log`,
+    description: `${name}. ${verdict?.text ?? ""}`,
+    path: `/player/${id}`,
+    image: `/og/player/${id}`,
+  });
 }
 
 const ORDER = [...CREDIT_INDEXES, ...DEBIT_INDEXES];
 const CHART_HEIGHT = 200;
+/** As many bars as app/globals.css fits across a phone. */
+const PHONE_SEASONS = 10;
 
 function SeasonChart({ seasons }: { seasons: PlayerSeason[] }) {
   const top = Math.max(0, ...seasons.map((s) => s.glue));
+  const high = seasons.reduce((a, s) => (s.glue > a.glue ? s : a));
+  // a season still being played is nobody's best yet
+  const best = seasons.length > 1 && !high.inProgress ? high.season : null;
   const bottom = Math.max(0, ...seasons.map((s) => -s.glue));
   const span = top + bottom || 1;
   const upHeight = Math.round((top / span) * CHART_HEIGHT);
@@ -36,12 +63,12 @@ function SeasonChart({ seasons }: { seasons: PlayerSeason[] }) {
 
   return (
     <div className="chart-scroll">
-      <ol className="season-chart" style={{ gridTemplateColumns: `repeat(${seasons.length}, minmax(40px, 72px))` }}>
+      <ol className={`season-chart${seasons.length > 14 ? " chart-long" : ""}`} style={{ "--seasons": seasons.length } as CSSProperties}>
         {seasons.map((s) => {
           const size = Math.max(2, Math.round((Math.abs(s.glue) / span) * CHART_HEIGHT));
           const kind = `${s.glue < 0 ? "bar-down" : "bar-up"}${s.inProgress ? " bar-open" : ""}`;
           return (
-            <li key={s.season}>
+            <li key={s.season} className={s.season === best ? "chart-best" : undefined}>
               <Link href={`/season/${s.season}`} title={`${s.season}: ${signed(s.glue)}, rank ${s.rank} of ${s.of}`}>
                 <span className="chart-up" style={{ height: upHeight + 20 }}>
                   {s.glue >= 0 && (
@@ -59,7 +86,10 @@ function SeasonChart({ seasons }: { seasons: PlayerSeason[] }) {
                     </>
                   )}
                 </span>
-                <span className="num chart-label">{s.season.slice(2)}</span>
+                <span className="num chart-label">
+                  {s.season.slice(2)}
+                  {s.season === best && <span>best</span>}
+                </span>
               </Link>
             </li>
           );
@@ -69,132 +99,100 @@ function SeasonChart({ seasons }: { seasons: PlayerSeason[] }) {
   );
 }
 
-function GameList({ title, games }: { title: string; games: PlayerGame[] }) {
-  return (
-    <div>
-      <h2 className="section-title">{title}</h2>
-      <ol className="game-list">
-        {games.map((g) => (
-          <li key={g.date} className="game">
-            <Link href={`/night/${g.date}`}>{shortDate(g.date)}</Link>
-            <span className="runner-team">
-              {g.team} {g.home ? "vs" : "at"} {g.opp} · {Math.round(g.min)} min
-            </span>
-            <span className="num game-rank">
-              {g.rank} of {g.of}
-            </span>
-            <span className={`num runner-score ${g.glue < 0 ? "down" : ""}`}>{signed(g.glue)}</span>
-          </li>
-        ))}
-      </ol>
-    </div>
-  );
-}
-
 export default async function PlayerPage({ params }: Props) {
   const { id } = await params;
   const [player, careers] = await Promise.all([getPlayer(id), getCareers()]);
-  const { career, seasons, games } = player;
+  const { career, seasons, games, verdict } = player;
 
   const current = seasons.find((s) => s.inProgress);
-  const featured = current ?? seasons.at(-1);
+  const featured = seasons.at(-1);
+  const night = player.latest ? await nightCard(player.latest, id) : null;
+  const lead = night ? { ...night.line, of: night.scope.of } : featured;
   const scale = stripScale(seasons);
-  const bestGames = [...games].sort((a, b) => b.glue - a.glue).slice(0, 8);
-  const latestGames = [...games].reverse().slice(0, 8);
-  const teams = [...new Set(seasons.map((s) => s.team))];
+  const teams = [...new Set((seasons.length > 0 ? seasons : games).map((s) => s.team))];
+  // the latest night knows about a trade before the season totals do
+  const team = (current || night || !featured ? games.at(-1)?.team : undefined) ?? featured?.team ?? teams[0] ?? "";
+  const club = teamFor(team);
+  const scope = night?.scope ?? (featured && scopeOf.season(featured.season, featured.of, featured.inProgress));
+  const shared = scope && lead
+    ? shareLink(scope, lead).text
+    : `${player.name}: ${verdict?.text ?? "GLUE game log"}`;
 
   return (
     <Page id={`player-${id}`}>
-      <header className="page-head">
-        <div>
-          <p className="meta">Player</p>
-          <h1 className="page-title">{player.name}</h1>
-          <p className="page-sub">
-            {seasons.length > 0
-              ? `${teams.join(", ")} · ${seasons.length} qualified ${seasons.length === 1 ? "season" : "seasons"}, ${
-                  seasons[0].season
-                } to ${seasons.at(-1)!.season}`
-              : "No qualified season yet. Single games at 15+ minutes are listed below"}
-            {current?.salary && current.aav && (
-              <>
-                {" "}
-                ·{" "}
-                <span className="nowrap">
-                  {money(current.salary)} this season, {money(current.aav)} a year on his deal
-                </span>
-              </>
-            )}
-          </p>
-        </div>
-      </header>
-
-      {(career || current) && (
-        <dl className="figures">
-          {career && (
+      <div className="player-head">
+        <Hero
+          id={id}
+          name={player.name}
+          team={team}
+          kicker={
             <>
-              <div>
-                <dt>Career GLUE</dt>
-                <dd className={career.glue < 0 ? "down" : undefined}>
-                  <CountUp value={career.glue} />
-                </dd>
-                <dd className="figure-note">
-                  rank {count(career.rank)} of {count(careers.length)}
-                </dd>
-              </div>
-              <div>
-                <dt>Per season</dt>
-                <dd className={career.avg < 0 ? "down" : undefined}>
-                  <CountUp value={career.avg} />
-                </dd>
-                <dd className="figure-note">
-                  over {career.seasons} completed {career.seasons === 1 ? "season" : "seasons"}
-                </dd>
-              </div>
-              <div>
-                <dt>Best season</dt>
-                <dd className={career.best.glue < 0 ? "down" : undefined}>
-                  <CountUp value={career.best.glue} />
-                </dd>
-                <dd className="figure-note">
-                  <Link href={`/season/${career.best.season}`}>{career.best.season}</Link>
-                </dd>
-              </div>
+              <TeamLogo code={team} size={24} eager />
+              {club ? (
+                <Link className="team-all" href={`/team/${team}`}>
+                  {teamName(club)}
+                </Link>
+              ) : (
+                oldTeamName(team)
+              )}
             </>
+          }
+          glue={lead?.glue}
+          note={night ? "Night score" : featured && (current ? "Season score" : `${featured.season} score`)}
+          heading={(name) => <h1 className="hero-name">{name}</h1>}
+        />
+        <div>
+          {verdict && <Verdict text={verdict.text} />}
+          {lead && verdict?.above != null && (
+            <RankBar rank={lead.rank} of={lead.of} above={verdict.above} />
           )}
-          {current && (
-            <div>
-              <dt>This season</dt>
-              <dd className={current.glue < 0 ? "down" : undefined}>
-                <CountUp value={current.glue} />
-              </dd>
-              <dd className="figure-note">
-                rank {current.rank} of {current.of}, in progress
-              </dd>
-            </div>
-          )}
-        </dl>
-      )}
-
-      {seasons.length > 0 && featured && (
-        <section className="player-split">
-          <div className="card chart-card">
-            <h2 className="section-title">GLUE by season</h2>
-            <SeasonChart seasons={seasons} />
+          <GlueLine />
+          <div className="actions team-actions">
+            <ShareButton path={`/player/${id}`} text={shared} />
           </div>
+        </div>
+      </div>
+
+      {lead && (
+        <section className="player-split">
           <div className="card lead-card">
             <h2 className="section-title">
-              {featured.season} ledger{featured.inProgress ? ", in progress" : ""}
+              {night ? `${mediumDate(player.latest!)} ledger` : `${featured!.season} ledger${current ? ", in progress" : ""}`}
             </h2>
-            <Ledger v={featured.v} c={featured.c} glue={featured.glue} />
+            <Ledger v={lead.v} c={lead.c} glue={lead.glue} />
           </div>
+          {featured && (
+            <div>
+              <div className="card chart-card">
+                <h2 className="section-title">GLUE by season</h2>
+                {career && (
+                  <p className="page-facts">
+                    Career <span className="num">{signed(career.glue)}</span>, {ordinal(career.rank)} of{" "}
+                    {count(careers.length)}
+                  </p>
+                )}
+                {seasons.length > PHONE_SEASONS && <p className="meta only-phone">Swipe for earlier seasons</p>}
+                <SeasonChart seasons={seasons} />
+              </div>
+              <CompareWith id={id} season={featured.season} similar={player.similar ?? []} />
+            </div>
+          )}
         </section>
       )}
 
       {seasons.length > 0 && (
         <section className="board-section">
           <h2 className="section-title">Season by season</h2>
+          <p className="page-facts player-facts">
+            <TeamLinks codes={teams} />
+            {current?.salary && current.aav && (
+              <span>
+                {money(current.salary)} this season, {money(current.aav)} a year on his deal
+              </span>
+            )}
+          </p>
           <div className="table-scroll">
-            <table className="board">
+            <table className="board board-seasons">
               <thead>
                 <tr className="board-groups">
                   <td colSpan={7} />
@@ -241,9 +239,16 @@ export default async function PlayerPage({ params }: Props) {
                 {[...seasons].reverse().map((s) => (
                   <tr key={s.season}>
                     <th scope="row" className="col-name">
-                      <Link href={`/season/${s.season}`}>{s.season}</Link>
+                      <Link href={`/season/${s.season}?p=${id}`} prefetch={false}>
+                        {s.season}
+                      </Link>
                     </th>
-                    <td className="col-team">{s.team}</td>
+                    <td className="col-team">
+                      <span className="with-logo">
+                        <TeamLogo code={s.team} size={18} />
+                        {s.team}
+                      </span>
+                    </td>
                     <td className="num">{s.gp}</td>
                     <td className="num">{count(s.min)}</td>
                     <td className={`num col-glue ${s.glue < 0 ? "down" : ""}`}>{signed(s.glue)}</td>
@@ -271,10 +276,12 @@ export default async function PlayerPage({ params }: Props) {
         </section>
       )}
 
+      <PlayerForm id={id} name={player.name} games={games} />
+
       {games.length > 0 && (
         <section className="game-split">
-          <GameList title="Best nights" games={bestGames} />
-          <GameList title="Latest nights" games={latestGames} />
+          <GameLog id={id} games={games} />
+          <BestNights id={id} games={games} />
         </section>
       )}
     </Page>

@@ -2,13 +2,15 @@ name: Nightly GLUE
 
 on:
   schedule:
-    # 09:15 UTC is 4:15am ET in winter and 5:15am ET in summer, after the West Coast games end.
-    - cron: "15 9 * * *"
+    # GitHub starts scheduled runs 2 to 22 hours late, so an hourly slot is what makes one land in the
+    # night. Off the hour, where the queue is shorter. A run with nothing to do takes seconds.
+    - cron: "23 * * * *"
   workflow_dispatch:
 
 permissions:
   contents: write
 
+# One at a time. While a run waits for last night's games, the next one queues and takes over after it.
 concurrency:
   group: nightly
   cancel-in-progress: false
@@ -16,9 +18,13 @@ concurrency:
 jobs:
   pull:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # The script stops waiting after 4.5 hours. The rest is room for a last attempt against a slow API.
+    timeout-minutes: 350
     steps:
       - uses: actions/checkout@v5
+        with:
+          # Not the commit the run was created for: a queued run would start from old data.
+          ref: main
       - uses: actions/setup-node@v5
         with:
           node-version: 24
@@ -26,18 +32,8 @@ jobs:
           # setup-node v5 sees `packageManager: pnpm` in package.json, tries to
           # cache pnpm's store, and fails because pnpm is not on the runner.
           package-manager-cache: false
-      - name: Pull last night from pbpstats
-        run: node scripts/fetch.ts nightly
-      - name: Check that everything still scores
-        run: node scripts/build-data.ts
-      - name: Commit raw data
+      - name: Pull, score and publish until last night is complete
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/raw
-          if git diff --cached --quiet; then
-            echo "No new data"
-          else
-            git commit -m "data: nightly pull $(date -u +%F)"
-            git push
-          fi
+          node scripts/fetch.ts nightly --wait --publish

@@ -19,12 +19,23 @@ import type {
   PlayerFile,
   PlayerGame,
   PlayerSeason,
+  RankCheck,
   SeasonBoard,
   SiteIndex,
 } from "../lib/types.ts";
 import { RAW, ROOT, listDirs, listJson, readJson, writeJson } from "./lib/pbp.ts";
-import type { RawNight, RawPlayer, RawSeason } from "./lib/pbp.ts";
-import { nameKey, salaryPath } from "./lib/salaries.ts";
+import type { RawNight, RawPlayer, RawSeason, ScorableNight } from "./lib/pbp.ts";
+import { withComponents } from "./lib/fields.ts";
+import { contractKey, salaryPath } from "./lib/salaries.ts";
+import { addNightVerdicts, addPlayerVerdicts, scoreScale } from "./lib/verdicts.ts";
+import { buildForm } from "./lib/form.ts";
+import { addSimilar } from "./lib/similar.ts";
+import { buildEvidence } from "./lib/evidence.ts";
+import { loadSchedule } from "./lib/schedule.ts";
+import { writeTeams } from "./lib/teams.ts";
+import type { Award } from "./lib/evidence.ts";
+import { finderPlayers } from "./lib/finder.ts";
+import { addRankRanges } from "./lib/settled.ts";
 import type { RawSalaries } from "./lib/salaries.ts";
 import { existsSync } from "node:fs";
 
@@ -34,8 +45,16 @@ const WEIGHTS = COMPONENTS.map((c) => c.weight);
 const OFD = COMPONENTS.findIndex((c) => c.key === "ofd");
 const LBFD = COMPONENTS.findIndex((c) => c.key === "lbfd");
 
+/**
+ * Replaying 2025-26 day by day, season scores correlate with the final ones at r = 0.37 after one game,
+ * 0.79 after 10 and 0.87 after 20. Before that the board is flagged as a small sample.
+ */
+const SETTLED_GAMES = 20;
+
 const round = (x: number, places: number) => Math.round(x * 10 ** places) / 10 ** places;
 
+/** A raw player with the component values worked out. */
+type Scored = RawPlayer & { v: number[] };
 type Dist = { mean: number[]; sd: number[] };
 
 /** Mean and sample standard deviation per component, from running sums. */
@@ -62,11 +81,11 @@ function score(v: number[], d: Dist): { glue: number; c: number[] } {
   return { glue: round(c.reduce((a, b) => a + b, 0), 2), c: c.map((x) => round(x, 3)) };
 }
 
-function toLines(players: RawPlayer[], d: Dist): Line[] {
+function toLines(players: Scored[], d: Dist): Line[] {
   const lines = players.map((p) => ({
     rank: 0,
     id: p.id,
-    name: p.name,
+    name: p.name.replace(/\s+/g, " "),
     team: p.team,
     min: round(p.sec / 60, 1),
     gp: p.gp,
@@ -90,47 +109,87 @@ for (const season of nightSeasonsAsc) {
   nightDates.set(season, dates);
 }
 
+/** Players' teams on the last night each of them appeared. Season totals keep a traded player's old team for a while. */
+async function latestTeams(season: string): Promise<Map<string, string>> {
+  const teams = new Map<string, string>();
+  for (const date of nightDates.get(season) ?? []) {
+    const night = await readJson<RawNight>(path.join(RAW, "nights", season, `${date}.json`));
+    for (const p of night.players) teams.set(p.id, p.team);
+  }
+  return teams;
+}
+
+/** Games each team has played, from the stored nights. */
+async function gamesPlayed(season: string): Promise<number[]> {
+  const played = new Map<string, number>();
+  for (const date of nightDates.get(season) ?? []) {
+    const { games } = await readJson<RawNight>(path.join(RAW, "nights", season, `${date}.json`));
+    for (const team of games.flatMap((g) => [g.home, g.away])) played.set(team, (played.get(team) ?? 0) + 1);
+  }
+  return [...played.values()];
+}
+
+/** Whether a season is still going: until every team has played 82, or by May, when one that lost a game to weather is over too. */
+function stillGoing(raw: RawSeason, played: number[]): boolean {
+  const over = `${Number(raw.season.slice(0, 4)) + 1}-05-01`;
+  return raw.fetchedAt < over && Math.min(...played, SEASON_GAMES) < SEASON_GAMES;
+}
+
 const seasonFiles = await listJson(path.join(RAW, "seasons"));
 const boards: SeasonBoard[] = [];
+/** Minutes in the season in progress, for everyone who has played in it. */
+const minutes = new Map<string, number>();
 for (const file of seasonFiles) {
   const raw = await readJson<RawSeason>(path.join(RAW, "seasons", file));
-  const teamGames = Math.min(SEASON_GAMES, Math.max(...raw.players.map((p) => p.gp)));
+  const isLatest = file === seasonFiles.at(-1);
+  const played = isLatest ? await gamesPlayed(raw.season) : [];
+  const inProgress = isLatest && stillGoing(raw, played);
+  // A traded player can have played more games than any team, so a season in progress goes by its teams.
+  const teamGames = Math.min(SEASON_GAMES, Math.max(...(inProgress && played.length > 0 ? played : raw.players.map((p) => p.gp))));
+  if (inProgress) for (const p of raw.players) minutes.set(p.id, p.sec / 60);
   const minMinutes = Math.round((SEASON_MIN_MINUTES * teamGames) / SEASON_GAMES);
-  const qualified = raw.players.filter((p) => p.sec / 60 >= minMinutes);
+  const qualified = withComponents(raw).filter((p) => p.sec / 60 >= minMinutes);
 
-  // Foul-drawn tracking only exists in later play-by-play. Skip seasons without it.
+  // Foul-drawn tracking only exists in later play-by-play. Skip past seasons without it.
+  // In the first week of a new season few players have drawn one yet, which is no reason to hide the board.
   const share = (i: number) => qualified.filter((p) => p.v[i] > 0).length / Math.max(1, qualified.length);
-  if (share(OFD) < 0.5 || share(LBFD) < 0.3) {
+  if (!inProgress && (share(OFD) < 0.5 || share(LBFD) < 0.3)) {
     console.log(`${raw.season}: skipped, fouls drawn not tracked (${round(share(OFD), 2)}, ${round(share(LBFD), 2)})`);
     continue;
   }
 
   const d = dist(qualified.map((p) => p.v));
   const dates = nightDates.get(raw.season) ?? [];
-  const asOf = dates.at(-1) ?? null;
-  const isLatest = file === seasonFiles.at(-1);
+  // Totals can be older than the last night, when their refresh failed.
+  const asOf = raw.through ?? dates.at(-1) ?? null;
   const lines = toLines(qualified, d);
+  if (inProgress) {
+    const teams = await latestTeams(raw.season);
+    for (const line of lines) line.team = teams.get(line.id) ?? line.team;
+  }
   let salariesAsOf: string | null = null;
   if (existsSync(salaryPath(raw.season))) {
     const salaries = await readJson<RawSalaries>(salaryPath(raw.season));
-    const byName = new Map(salaries.players.map((p) => [nameKey(p.name), p]));
+    const byName = new Map(salaries.players.map((p) => [contractKey(p.name), p]));
     salariesAsOf = salaries.fetchedAt.slice(0, 10);
-    let missing = 0;
+    const unmatched: string[] = [];
     for (const line of lines) {
-      const contract = byName.get(nameKey(line.name));
+      const contract = byName.get(contractKey(line.name));
       if (contract) Object.assign(line, { salary: contract.salary, aav: contract.aav });
-      else missing++;
+      else unmatched.push(line.name);
     }
-    console.log(`${raw.season}: ${lines.length - missing} of ${lines.length} qualified players matched to a contract`);
+    console.log(`${raw.season}: ${lines.length - unmatched.length} of ${lines.length} qualified players matched to a contract`);
+    if (unmatched.length) console.log(`  no contract for ${unmatched.join(", ")}`);
   }
   boards.push({
     season: raw.season,
-    inProgress: isLatest && teamGames < SEASON_GAMES,
+    inProgress,
+    settled: !inProgress || teamGames >= SETTLED_GAMES,
     asOf,
     teamGames,
     minMinutes,
-    mean: d.mean.map((x) => round(x, 3)),
-    sd: d.sd.map((x) => round(x, 3)),
+    mean: d.mean.map((x) => round(x, 9)),
+    sd: d.sd.map((x) => round(x, 9)),
     salariesAsOf,
     players: lines,
   });
@@ -141,10 +200,11 @@ console.log(`seasons scored: ${boards.length} (${boards.at(-1)?.season} to ${boa
 // ---------------------------------------------------------------- nights
 
 type PoolGame = { date: string; season: string; v: number[] };
-const rawNights: RawNight[] = [];
+const rawNights: ScorableNight[] = [];
 for (const season of nightSeasonsAsc) {
   for (const date of nightDates.get(season)!) {
-    rawNights.push(await readJson<RawNight>(path.join(RAW, "nights", season, `${date}.json`)));
+    const night = await readJson<RawNight>(path.join(RAW, "nights", season, `${date}.json`));
+    rawNights.push({ ...night, players: withComponents(night) });
   }
 }
 rawNights.sort((a, b) => a.date.localeCompare(b.date));
@@ -208,17 +268,25 @@ for (const raw of rawNights) {
     date: raw.date,
     season: raw.season,
     games: raw.games,
+    ...(raw.missing?.length && { missing: raw.missing }),
     baseline: {
       games: to - from,
       from: pool[from].date,
       to: pool[to - 1].date,
-      mean: d.mean.map((x) => round(x, 3)),
-      sd: d.sd.map((x) => round(x, 3)),
+      mean: d.mean.map((x) => round(x, 9)),
+      sd: d.sd.map((x) => round(x, 9)),
     },
     players,
   });
 }
 console.log(`nights scored: ${nights.length}, qualified player-games: ${pool.length}`);
+
+// ---------------------------------------------------------------- evidence for /method, and rank ranges
+
+const ranges = await readJson<RankCheck>(path.join(ROOT, "data", "rank-check.json"));
+addRankRanges(boards, rawNights, ranges);
+const awards = await readJson<Award[]>(path.join(ROOT, "data", "hustle-award.json"));
+const evidence = buildEvidence({ boards, nights, rawNights, awards, ranges });
 
 // ---------------------------------------------------------------- players and careers
 
@@ -279,6 +347,11 @@ for (const f of files.values()) {
 careers.sort((a, b) => b.glue - a.glue);
 careers.forEach((c, i) => (c.rank = i + 1));
 
+addNightVerdicts(nights);
+addPlayerVerdicts([...files.values()], boards, nights, minutes);
+addSimilar(files.values(), boards);
+const form = buildForm([...files.values()], nights, boards.find((b) => b.inProgress)?.season);
+
 // ---------------------------------------------------------------- write
 
 await rm(SITE, { recursive: true, force: true });
@@ -287,6 +360,8 @@ await rm(PUBLIC, { recursive: true, force: true });
 const doneBoards = boards.filter((b) => !b.inProgress);
 const index: SiteIndex = {
   generatedAt: new Date().toISOString(),
+  updatedAt: (await readJson<RawSeason>(path.join(RAW, "seasons", seasonFiles.at(-1)!))).fetchedAt,
+  scale: scoreScale(nights),
   latest: nights.at(-1)?.date ?? "",
   seasons: boards.map((b) => b.season),
   valueSeasons: boards.filter((b) => b.salariesAsOf).map((b) => b.season),
@@ -299,6 +374,9 @@ const index: SiteIndex = {
 
 await writeJson(path.join(SITE, "index.json"), index);
 await writeJson(path.join(SITE, "careers.json"), careers);
+await writeJson(path.join(SITE, "evidence.json"), evidence);
+await writeJson(path.join(SITE, "form.json"), form);
+await writeJson(path.join(PUBLIC, "form.json"), form);
 for (const b of boards) {
   await writeJson(path.join(SITE, "seasons", `${b.season}.json`), b);
   await writeJson(path.join(PUBLIC, `season-${b.season}.json`), b);
@@ -308,6 +386,17 @@ for (const n of nights) {
   await writeJson(path.join(PUBLIC, `glue-${n.date}.json`), n);
 }
 if (nights.length) await writeJson(path.join(PUBLIC, "latest.json"), nights.at(-1));
+await writeJson(path.join(PUBLIC, "search.json"), await finderPlayers(files.values()));
 for (const f of files.values()) await writeJson(path.join(SITE, "players", `${f.id}.json`), f);
+
+await writeTeams(SITE, boards[0], nights);
+
+await writeJson(path.join(SITE, "schedule.json"), await loadSchedule());
+
+// Every /night/DATE/x and /season/S/x that exists, for proxy.ts.
+await writeJson(path.join(SITE, "scored.json"), Object.fromEntries([
+  ...nights.map((n) => [n.date, n.players.map((l) => l.id)]),
+  ...boards.map((b) => [b.season, ["stars", ...(b.salariesAsOf ? ["value"] : []), ...b.players.map((l) => l.id)]]),
+]));
 
 console.log(`players: ${files.size}, careers: ${careers.length}, latest night: ${index.latest}`);

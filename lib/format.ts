@@ -1,4 +1,4 @@
-import { COMPONENTS, USAGE_INDEX } from "./formula";
+import { COMPONENTS, USAGE_INDEX } from "./formula.ts";
 
 const MINUS = "−";
 
@@ -8,6 +8,12 @@ export function signed(x: number, places = 2): string {
   return (x < 0 ? MINUS : "+") + fixed;
 }
 
+/** The ink for a score: green above zero, red below, neither for one that prints as 0.00. */
+export function tone(x: number): "up" | "down" | "" {
+  if (Math.abs(x) < 0.005) return "";
+  return x < 0 ? "down" : "up";
+}
+
 /** Dollars as millions: $62.6M. */
 export function money(x: number): string {
   return `$${(x / 1e6).toFixed(1)}M`;
@@ -15,6 +21,12 @@ export function money(x: number): string {
 
 export function count(x: number): string {
   return Math.round(x).toLocaleString("en-US");
+}
+
+/** 1st, 2nd, 3rd, 11th, 1,042nd. */
+export function ordinal(n: number): string {
+  const tail = n % 100 >= 11 && n % 100 <= 13 ? "th" : (["th", "st", "nd", "rd"][n % 10] ?? "th");
+  return `${count(n)}${tail}`;
 }
 
 export function componentValue(index: number, value: number): string {
@@ -44,6 +56,27 @@ export function shortDate(date: string): string {
 
 export function monthLabel(yearMonth: string): string {
   return utc(`${yearMonth}-01`).toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+}
+
+/** The date in New York at a moment, as YYYY-MM-DD. */
+export const easternDate = (at: string | Date) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York" }).format(new Date(at));
+
+/** A late game in the west is still tonight's after midnight in New York, so a day of games lasts until 3am. */
+export const LATE = 3 * 3_600_000;
+export const gameDay = (at: string | Date) => easternDate(new Date(new Date(at).getTime() - LATE));
+
+/** A timestamp in the league's own time: "Dec 24, 11:33 AM ET". */
+export function easternTime(iso: string): string {
+  const text = new Date(iso).toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone: "America/New_York",
+  });
+  // some runtimes put a narrow no-break space before AM and PM
+  return `${text.replace(/\u202f/g, " ")} ET`;
 }
 
 /** Sum of the contributions that helped and the ones that hurt. */

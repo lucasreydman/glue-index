@@ -1,7 +1,11 @@
 import { COMPONENTS } from "@/lib/formula";
-import { CREDIT_INDEXES, DEBIT_INDEXES, componentValue, signed } from "@/lib/format";
+import { CREDIT_INDEXES, DEBIT_INDEXES, componentValue, signed, tone } from "@/lib/format";
 
-type Props = { v: number[]; c: number[]; glue: number };
+type Props = {
+  v: number[];
+  c: number[];
+  glue: number;
+};
 
 /**
  * A player's score written out as a two-ink ledger: seven credits, seven debits,
@@ -37,7 +41,7 @@ export function Ledger({ v, c, glue }: Props) {
             <span role="cell" className="ledger-track">
               <i className={value < 0 ? "bar bar-down" : "bar bar-up"} style={{ width: `${width}%` }} />
             </span>
-            <span role="cell" className={`num ${value < 0 ? "down" : "up"}`}>
+            <span role="cell" className={`num ${tone(value)}`}>
               {signed(value)}
             </span>
           </div>

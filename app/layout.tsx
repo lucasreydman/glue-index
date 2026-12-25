@@ -1,10 +1,13 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Sofia_Sans, Sofia_Sans_Extra_Condensed, Sometype_Mono } from "next/font/google";
 import Link from "next/link";
-import { NavLinks } from "@/components/NavLinks";
+import { Finder } from "@/components/Finder";
+import { FreshOnReturn } from "@/components/FreshOnReturn";
+import { NavLinks, TabBar } from "@/components/NavLinks";
 import { NavProgress } from "@/components/NavProgress";
 import { getIndex } from "@/lib/data";
 import { ACRONYM } from "@/lib/formula";
+import { DESCRIPTION, PAPER, SITE_NAME, SITE_URL, pageMeta } from "@/lib/meta";
 import "./globals.css";
 
 const sans = Sofia_Sans({ subsets: ["latin"], variable: "--font-sans" });
@@ -12,10 +15,16 @@ const display = Sofia_Sans_Extra_Condensed({ subsets: ["latin"], variable: "--fo
 const mono = Sometype_Mono({ subsets: ["latin"], variable: "--font-mono" });
 
 export const metadata: Metadata = {
-  title: { default: "GLUE Index", template: "%s · GLUE Index" },
-  description:
-    "GLUE (Gritty, Low-Usage, Errorless) ranks NBA players by the possessions they win and the mistakes they avoid. Scored every night, every season since 2005-06.",
+  // The defaults for any page that sets nothing of its own, minus a canonical address it would get wrong.
+  ...pageMeta({ title: SITE_NAME, description: DESCRIPTION }),
+  metadataBase: new URL(SITE_URL),
+  title: { default: SITE_NAME, template: `%s · ${SITE_NAME}` },
+  // "default" and not "black-translucent", which with viewport-fit=cover leaves a dead strip at the bottom on iOS 26.
+  appleWebApp: { title: "GLUE", statusBarStyle: "default" },
 };
+
+// Pinch zoom stays on: the tables are small print, and touch-action already stops the double-tap zoom.
+export const viewport: Viewport = { themeColor: PAPER, viewportFit: "cover" };
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const index = await getIndex();
@@ -49,9 +58,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             affiliated with the NBA.
           </p>
           <p>
-            <Link href="/method">How GLUE is calculated</Link>
+            <Link href="/teams">All teams</Link> · <Link href="/compare">Compare players</Link> ·{" "}
+            <Link href="/method">How GLUE works</Link> · <a href="/feed.xml">Feed</a>
           </p>
         </footer>
+        <TabBar season={index.seasons[0]} />
+        <Finder />
+        <FreshOnReturn />
       </body>
     </html>
   );

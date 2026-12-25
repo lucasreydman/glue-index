@@ -8,6 +8,8 @@
     "build": "node scripts/build-data.ts && next build",
     "start": "next start",
     "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "node --test scripts/test-sync.ts",
     "nightly": "node scripts/fetch.ts nightly"
   },
   "dependencies": {

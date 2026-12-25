@@ -1,12 +1,19 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Face } from "@/components/Face";
 import { Ledger } from "@/components/Ledger";
 import { Page } from "@/components/Page";
-import { getIndex, getLatestCompleteSeason } from "@/lib/data";
+import { getEvidence, getIndex, getLatestCompleteSeason } from "@/lib/data";
 import { BASELINE_MIN_GAMES, COMPONENTS, STAR_USAGE, USAGE_INDEX, VERSION } from "@/lib/formula";
-import { count, signed } from "@/lib/format";
+import { componentValue, count, mediumDate, monthLabel, signed } from "@/lib/format";
+import { pageMeta } from "@/lib/meta";
 
-export const metadata: Metadata = { title: "Method" };
+export const metadata: Metadata = pageMeta({
+  title: "How GLUE works",
+  description:
+    "The formula behind GLUE (Gritty, Low-Usage, Errorless): seven credits, seven debits, their weights, a worked example and what is left out on purpose.",
+  path: "/method",
+});
 
 const Z_SCORE = `<math display="block"><mrow>
   <msub><mi>z</mi><mrow><mi>p</mi><mo>,</mo><mi>i</mi></mrow></msub><mo>=</mo>
@@ -36,9 +43,13 @@ const Equation = ({ mathml }: { mathml: string }) => (
 );
 
 export default async function MethodPage() {
-  const [board, index] = await Promise.all([getLatestCompleteSeason(), getIndex()]);
+  const [board, index, evidence] = await Promise.all([getLatestCompleteSeason(), getIndex(), getEvidence()]);
   const leader = board.players[0];
   const sd = (key: string) => board.sd[COMPONENTS.findIndex((c) => c.key === key)];
+  const most = (key: string) => {
+    const i = COMPONENTS.findIndex((c) => c.key === key);
+    return Math.max(...board.players.map((p) => p.v[i]));
+  };
   const weight = (key: string) => Math.abs(COMPONENTS.find((c) => c.key === key)!.weight);
 
   // Free throws: one make earns w/s, one miss costs w/s. The break-even percentage
@@ -47,15 +58,35 @@ export default async function MethodPage() {
   const miss = weight("mft") / sd("mft");
   const breakEven = (miss / (make + miss)) * 100;
 
+  // The example in the opening: what helped the leader most, and what held him back most.
+  const order = leader.c.map((_, i) => i).sort((a, b) => leader.c[b] - leader.c[a]);
+  const row = (i: number) => {
+    const unit = i === USAGE_INDEX ? "%" : "";
+    return {
+      name: COMPONENTS[i].label.toLowerCase(),
+      had: componentValue(i, leader.v[i]) + unit,
+      average: board.mean[i].toFixed(i === USAGE_INDEX ? 1 : 0) + unit,
+      moved: signed(leader.c[i]),
+    };
+  };
+  const [first, second, worst] = [order[0], order[1], order[order.length - 1]].map(row);
+
+  const { oddEven, yearToYear, nightsAgree, winning, shaken, ranges, measured, award } = evidence;
+  const [one, ten, twenty] = nightsAgree.r;
+  const ranked = award.flatMap((a) => (a.rank === null ? [] : [a.rank])).sort((a, b) => a - b);
+  const high = ranked.filter((x) => x <= 25);
+  const low = ranked.slice(high.length);
+  const percent = (x: number) => `${(100 * x).toFixed(1)}%`;
+
   return (
     <Page id="method">
       <header className="page-head">
         <div>
           <p className="meta">Method, version {VERSION}</p>
-          <h1 className="page-title">How GLUE is calculated</h1>
+          <h1 className="page-title">How GLUE works</h1>
           <p className="page-sub">
             GLUE measures the player who wins possessions and avoids mistakes without needing the ball. Every
-            number in it comes from play-by-play events
+            number in it comes from play-by-play events.
           </p>
         </div>
       </header>
@@ -73,21 +104,174 @@ export default async function MethodPage() {
           </span>
         </p>
 
-        <h2>The name is the formula</h2>
         <p>
-          The three words are the three parts of the calculation. <strong>Gritty</strong> is seven kinds of event that
-          win a possession or points without a play being called for you. <strong>Low-usage</strong> is a penalty on
-          the share of possessions a player finishes while on the floor. <strong>Errorless</strong> is six kinds of
-          event that hand possessions or points back, each one a deduction. A high GLUE score means a player was all
-          three at once.
-        </p>
-        <p>
-          Zero is the average qualified player. A positive score means a player gave his team more than he cost it in
-          these fourteen columns. It does not mean he is a better player than someone with a negative score. Most
-          franchise players score below zero, because carrying an offense costs usage and turnovers by definition.
+          <strong>Gritty</strong> is seven kinds of play that win a possession or points without a play being called
+          for you. <strong>Low-usage</strong> is a penalty on the share of possessions a player finishes.{" "}
+          <strong>Errorless</strong> is six kinds of mistake that hand possessions or points back. Few players are
+          great at all three: a high score can come from being far ahead in one.
         </p>
 
-        <h2>The mathematics</h2>
+        <h2>In one minute</h2>
+        <p>
+          Count fourteen kinds of play. Seven help a team without needing the ball, and seven cost it. Compare each count
+          with the average player, weight it by how much it matters, and add the fourteen results together. That sum is
+          the score.
+        </p>
+        <p>
+          <Link href={`/player/${leader.id}`}>{leader.name}</Link> led {board.season} at {signed(leader.glue)}. What
+          helped most was {first.name}: {first.had}, where the average was {first.average}, worth{" "}
+          <span className="nowrap">{first.moved}</span>. Next came {second.name}: {second.had} against {second.average},
+          worth <span className="nowrap">{second.moved}</span>. What hurt most was {worst.name}: {worst.had} against{" "}
+          {worst.average}, worth <span className="nowrap">{worst.moved}</span>.
+        </p>
+        <p>
+          Zero is the average qualified player, not break-even. A positive score means a player did better than average
+          across these fourteen columns, and staying out of the debits counts as much as piling up credits. It does not
+          mean he is a better player than someone with a negative score. Most franchise players score below zero,
+          because carrying an offense costs usage and turnovers by definition.
+        </p>
+        <ul className="contents" aria-label="On this page">
+          <li>
+            <a href="#example">The full example</a>
+          </li>
+          <li>
+            <a href="#evidence">Does it hold up?</a>
+          </li>
+          <li>
+            <a href="#mathematics">The mathematics</a>
+          </li>
+          <li>
+            <a href="#weights">Weights</a>
+          </li>
+          <li>
+            <a href="#pools">Who is compared</a>
+          </li>
+          <li>
+            <a href="#left-out">Left out</a>
+          </li>
+          <li>
+            <a href="#data">Data</a>
+          </li>
+        </ul>
+
+        <h2 id="example">The full example</h2>
+        <p>
+          Each row is one of {leader.name}&rsquo;s fourteen components in {board.season}: the raw count, then what it did
+          to the score. Too few of a credit is red, few of a
+          debit is green. The rows add up to {signed(leader.glue)}, give or take a hundredth or two of rounding.
+        </p>
+      </div>
+      <div className="card lead-card method-example">
+        <Ledger v={leader.v} c={leader.c} glue={leader.glue} />
+      </div>
+
+      <div className="prose">
+        <h2 id="evidence">Does it hold up?</h2>
+        <p>
+          These checks are computed from the same data as the boards, through {mediumDate(evidence.asOf)}. An r of 1 is
+          perfect agreement and 0 is none.
+        </p>
+        <ul>
+          <li>
+            <strong>A season score repeats.</strong> Score {oddEven.season} once from every player&rsquo;s odd games and
+            once from the even ones, and the two lists agree at r = {oddEven.r.toFixed(2)} ({oddEven.players} players).
+            Half of the players still sit {oddEven.moved} or more places apart, so read close ranks as close, not as an
+            order. From one season to the next it is r = {yearToYear.r.toFixed(2)} ({count(yearToYear.pairs)} pairs of
+            seasons, {yearToYear.from} to {yearToYear.to}).
+          </li>
+          <li>
+            <strong>One night proves little.</strong> It says who helped that night. Two single nights by the same player
+            agree at only r = {one.r.toFixed(2)}. Averages of {ten.nights} nights agree at {ten.r.toFixed(2)}, and of{" "}
+            {twenty.nights} at {twenty.r.toFixed(2)} ({nightsAgree.players} players, {nightsAgree.season}).
+          </li>
+          <li>
+            <strong>The side with more GLUE won {percent(winning.share)} of games.</strong> That is{" "}
+            {count(winning.games)} games, {mediumDate(winning.from)} to {mediumDate(winning.to)}. It is a link and not
+            proof: threes and free throws feed both the score and the scoreboard, and only players with 15 minutes are
+            counted.
+          </li>
+          <li>
+            <strong>One column can carry a score.</strong> {signed(leader.c[order[0]])} of {leader.name}&rsquo;s{" "}
+            {signed(leader.glue)} came from {first.name}. Nothing is capped: being far ahead of the league at one thing
+            counts in full.
+          </li>
+          <li>
+            <strong>The rankings do not hang on exact weights.</strong> Moving every weight at random by up to 20% keeps{" "}
+            {shaken.kept.toFixed(1)} of the same top {shaken.top} players on average ({count(shaken.runs)} runs,{" "}
+            {shaken.season}).
+          </li>
+          {ranges.shown ? (
+            <li>
+              <strong>Some ranks are too close to call.</strong> Where every night is stored, each player&rsquo;s games
+              are drawn again at random and the league is rescored, and the middle 80% of the ranks is the range. In a
+              test on halves of {ranges.season} it covered {percent(ranges.coverage)}, once the luck in both halves was
+              allowed for. It covers game-to-game luck only, not role changes or whether the weights are right, and it is
+              not a forecast.
+            </li>
+          ) : (
+            <li>
+              <strong>There is no margin of error beside the ranks.</strong> A range for each player was tried on{" "}
+              {ranges.season} and missed the accuracy it needed, so it is not shown.
+            </li>
+          )}
+        </ul>
+
+        <h3>Against the NBA Hustle Award</h3>
+        <p>
+          The league has given this award since {award.at(-1)?.season}. GLUE had {high.length} of the {award.length}{" "}
+          winners in its top 25
+          {low.length > 0 && (
+            <>
+              {" "}
+              and {low.length} at {low[0]} or lower
+            </>
+          )}
+          . The award also draws on tracking stats that GLUE does not have, such as deflections and screen assists.
+          Each season links to NBA.com, where the winner was checked.
+        </p>
+      </div>
+      <div className="method-table table-scroll award-table">
+        <table className="board">
+          <thead>
+            <tr>
+              <th scope="col" className="col-name">
+                Winner
+              </th>
+              <th scope="col">Season</th>
+              <th scope="col" className="num nowrap">
+                GLUE rank
+              </th>
+              <th scope="col" className="num">
+                GLUE
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {award.map((a) => (
+              <tr key={a.season}>
+                <th scope="row" className="col-name">
+                  <span className="who">
+                    <Face id={a.id} name={a.name} size={28} />
+                    {a.rank === null ? a.name : <Link href={`/player/${a.id}`}>{a.name}</Link>}
+                  </span>
+                </th>
+                <td className="nowrap">
+                  <a href={a.source}>{a.season}</a>
+                </td>
+                <td className="num nowrap">
+                  {a.of === null ? "Season not scored" : a.rank === null ? "Too few minutes" : `${a.rank} of ${a.of}`}
+                </td>
+                <td className={`num nowrap ${a.glue === null ? "" : a.glue < 0 ? "down" : "up"}`}>
+                  {a.glue === null ? "" : signed(a.glue)}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <div className="prose">
+        <h2 id="mathematics">The mathematics</h2>
         <h3>1. Standardize each component</h3>
         <p>
           For every component <em>i</em>, take each player&rsquo;s raw value <em>x</em> and express it as a z-score:
@@ -99,29 +283,33 @@ export default async function MethodPage() {
         </p>
         <Equation mathml={DEVIATION} />
         <p>
-          Standardizing puts counts with very different sizes on one scale. A season leader might have 150 steals and
-          12 offensive fouls drawn. As z-scores both are simply &ldquo;far above average&rdquo;.
+          Standardizing puts counts with very different sizes on one scale. In {board.season} the most
+          steals by a qualified player was {most("stl")} and the most offensive fouls drawn was {most("ofd")}. As
+          z-scores both are simply &ldquo;far above average&rdquo;.
         </p>
 
         <h3>2. Weight and sum</h3>
         <p>Multiply each z-score by its weight and add the fourteen results. Credits carry positive weights, debits negative.</p>
         <Equation mathml={GLUE} />
         <p>
-          Every count is a raw total, not a per-minute rate. A player earns GLUE by being on the floor and doing these
-          things, so availability counts. Usage is the one rate, and it is what stops high-minute stars from winning
-          on volume.
+          Every count is a raw total, not a per-minute rate. More minutes mean more chances at the credits and at the
+          debits, and in practice the two cancel: season scores barely track minutes at all (r between{" "}
+          {signed(evidence.minutes.low)} and {signed(evidence.minutes.high)} in each of {evidence.minutes.seasons}{" "}
+          finished seasons). Usage is the one rate, and
+          it is what stops high-minute stars from winning on volume.
         </p>
       </div>
 
       <div className="prose">
-        <h2>Components and weights</h2>
+        <h2 id="weights">Components and weights</h2>
         <p>
-          Weights descend by possession impact. Events that flip a possession sit at 1.0 to 1.1, events that gift
-          points at 0.8 to 0.9, and skill signals and carelessness taxes at 0.3 to 0.7. The last column is what one
+          The weights are a judgement about what matters most, not the output of a model. Taking the ball, giving it away live and usage sit at 1.0 to 1.1. Other events
+          that win a possession, and fouls that gift free throws, sit at 0.8 to 0.9. Skill signals and carelessness
+          taxes run from 0.3 to 0.7. The last figure is what one
           event was worth in {board.season}: the weight divided by that season&rsquo;s standard deviation.
         </p>
       </div>
-      <div className="method-table table-scroll">
+      <div className="method-table weights-table table-scroll">
         <table className="board">
           <thead>
             <tr>
@@ -132,7 +320,9 @@ export default async function MethodPage() {
                 Weight
               </th>
               <th scope="col">Why it counts</th>
-              <th scope="col">pbpstats field</th>
+              <th scope="col" className="only-wide">
+                pbpstats field
+              </th>
               <th scope="col" className="num nowrap">
                 GLUE per event
               </th>
@@ -144,14 +334,18 @@ export default async function MethodPage() {
                 <th scope="row" className="col-name nowrap">
                   {c.label}
                 </th>
-                <td className={`num nowrap ${c.side === "credit" ? "up" : "down"}`}>{signed(c.weight, 1)}</td>
+                <td className={`num nowrap ${c.side === "credit" ? "up" : "down"}`}>
+                  <span className="only-phone">Weight </span>
+                  {signed(c.weight, 1)}
+                </td>
                 <td className="col-team">{c.why}</td>
-                <td>
+                <td className="only-wide">
                   <code>{c.source}</code>
                 </td>
                 <td className="num nowrap">
                   {signed(c.weight / board.sd[i], 3)}
-                  {i === USAGE_INDEX ? " per point" : ""}
+                  <span className="only-phone"> GLUE</span>
+                  {i === USAGE_INDEX ? " per point" : <span className="only-phone"> per event</span>}
                 </td>
               </tr>
             ))}
@@ -160,19 +354,7 @@ export default async function MethodPage() {
       </div>
 
       <div className="prose">
-        <h2>A worked example</h2>
-        <p>
-          <Link href={`/player/${leader.id}`}>{leader.name}</Link> led {board.season} at {signed(leader.glue)}. Each
-          row is one component: his raw count, then the weighted z-score it produced. The fourteen rows add up to his
-          score.
-        </p>
-      </div>
-      <div className="card lead-card method-example">
-        <Ledger v={leader.v} c={leader.c} glue={leader.glue} />
-      </div>
-
-      <div className="prose">
-        <h2>Who is compared with whom</h2>
+        <h2 id="pools">Who is compared with whom</h2>
         <h3>Seasons</h3>
         <p>
           The pool is every player with at least 1,000 minutes in that regular season. During a season, and in
@@ -185,11 +367,18 @@ export default async function MethodPage() {
           slate, because a two-game night would make an ordinary line look historic. He is compared with every
           qualified player-game of the season to date, that night included. In the first weeks of a season that pool
           is thin, so it is topped up with the nearest games outside it until it holds{" "}
-          {count(BASELINE_MIN_GAMES)} player-games. The pool used is printed under the date on every night.
+          {count(BASELINE_MIN_GAMES)} player-games. The pool used is printed below the board on every night.
         </p>
+        {index.scale && (
+          <p>
+            Across the {count(index.scale.games)} player-games scored since {monthLabel(index.scale.from.slice(0, 7))},
+            the middle score is {signed(index.scale.median)}. One in ten reaches {signed(index.scale.p90)} and one in
+            a hundred {signed(index.scale.p99)}. The usual nightly winner is around {signed(index.scale.medianWinner)}.
+          </p>
+        )}
         <p>
-          Because a night is scored against the season as it stood, an old night&rsquo;s scores do not change when you
-          look back at it.
+          Once that pool is full, a night is scored against the season as it stood, so later games never change it. The
+          only edits are the league&rsquo;s own stat corrections in the first day or two.
         </p>
         <h3>Careers</h3>
         <p>
@@ -203,9 +392,11 @@ export default async function MethodPage() {
         <p>Every season board has two extra views. Neither changes a score. They only change who is on the list.</p>
         <h3>Gluiest stars</h3>
         <p>
-          The players at {STAR_USAGE}% usage or more, ranked by GLUE. Usage is the heaviest debit in the formula, so
+          The players at {STAR_USAGE}% usage or more, ranked by GLUE. Usage is tied for the heaviest debit in the formula, so
           these players start a long way behind. A star who still scores above zero is doing the small things on top
-          of carrying an offense, and there are only a handful each year.
+          of carrying an offense, and there are only a handful each year: {evidence.stars.fewest} to{" "}
+          {evidence.stars.most} a season, or {evidence.stars.above} of {evidence.stars.count} star seasons in the{" "}
+          {evidence.stars.seasons} finished seasons scored.
         </p>
         <h3>Value</h3>
         <p>
@@ -217,25 +408,22 @@ export default async function MethodPage() {
         </p>
 
         <h2>Calibration</h2>
-        <p>The weights were audited against a correlation matrix, per-event values and a ±20% perturbation test.</p>
+        <p>Two weights were set by checking what they did to real scores.</p>
         <ul>
           <li>
             <strong>Free throws break even at {breakEven.toFixed(1)}%.</strong> One make was worth {signed(make, 3)} in{" "}
             {board.season} and one miss {signed(-miss, 3)}. A trip to the line pays off for anyone shooting above{" "}
-            {breakEven.toFixed(1)}%, a little under the league average. An earlier weighting put the line at 83.9%,
-            which punished average shooters for drawing contact.
+            {breakEven.toFixed(1)}%. The {evidence.freeThrows.players} qualified players shot{" "}
+            {evidence.freeThrows.average.toFixed(1)}% between them. An earlier weighting put the line higher, which
+            punished average shooters for drawing contact.
           </li>
           <li>
-            <strong>Loose ball fouls drawn is trimmed to 0.4.</strong> It correlates with offensive rebounds at r =
-            0.78, since both come from the same scrums. At full weight it paid rim-running bigs twice.
-          </li>
-          <li>
-            <strong>The rankings are stable.</strong> Randomly moving every weight by up to 20% keeps about 18 of the
-            same top 20 players.
+            <strong>Loose ball fouls drawn is trimmed to 0.4.</strong> It correlates with offensive rebounds at r ={" "}
+            {evidence.looseBall.r.toFixed(2)} ({evidence.looseBall.players} players, {evidence.looseBall.season}), since both come from the same scrums. At full weight it paid rim-running bigs twice.
           </li>
         </ul>
 
-        <h2>Left out on purpose</h2>
+        <h2 id="left-out">Left out on purpose</h2>
         <ul>
           <li className="cut">
             <strong>Raw blocks.</strong> Only recovered blocks count. A block sent into the stands returns the ball to
@@ -246,8 +434,9 @@ export default async function MethodPage() {
             dead-ball kind, have their own column.
           </li>
           <li className="cut">
-            <strong>Second chance points.</strong> They correlate with offensive rebounds at r = 0.72 and reward
-            finishing, which let stars back in.
+            <strong>Second chance points.</strong> They correlate with offensive rebounds at r ={" "}
+            {measured.secondChance.toFixed(2)} and reward finishing, which let stars back in ({measured.players} players,{" "}
+            {measured.season}, measured {mediumDate(measured.on)}).
           </li>
           <li className="cut">
             <strong>Minutes as a penalty.</strong> It punishes the players coaches trust most. Usage does that job.
@@ -264,19 +453,27 @@ export default async function MethodPage() {
           </li>
         </ul>
 
-        <h2>Data</h2>
+        <h2 id="data">Data</h2>
         <p>
           Every number comes from <a href="https://www.pbpstats.com">pbpstats.com</a>, which derives it from NBA
-          play-by-play. Regular season only. A job runs each morning after the West Coast games end, pulls the
-          night, re-pulls the two nights before it to catch stat corrections, and rebuilds this site.
+          play-by-play. Regular season only. A daily job pulls the latest night, re-pulls the one before it to
+          catch stat corrections, and rebuilds this site.
         </p>
         <p>
           Each board is also published as JSON, for example <a href="/data/latest.json">/data/latest.json</a>,{" "}
           <code>/data/glue-{index.latest}.json</code> and <code>/data/season-{board.season}.json</code>.
         </p>
         <p>
-          Older seasons log offensive fouls and charges less consistently than recent ones. Scores are standardized
-          within each season, so comparisons inside a season hold, but treat small gaps between eras with care.
+          Scores are standardized within each season, so comparisons inside a season hold, but treat small gaps between
+          eras with care. Take fouls have their own label only from 2010-11, so bad fouls before that include a few.
+        </p>
+
+        <h2>What changed</h2>
+        <p>
+          <strong>Version 1.1, December 2026.</strong> Charges count again. From 2010-11 the NBA&rsquo;s
+          play-by-play labels charges separately from other offensive fouls, and version 1.0 did not follow, so a player
+          who took a charge got nothing for it. Both columns are now added together, drawn and committed, with the same weights. Every season
+          from 2010-11 and every night was scored again.
         </p>
       </div>
     </Page>

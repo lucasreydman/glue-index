@@ -1,7 +1,8 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
+import { hydration } from "@/lib/hydrated";
 
 /** Fired by controls that navigate without a link, such as the night and season selects. */
 export const NAVIGATE_EVENT = "glue:navigate";
@@ -14,22 +15,31 @@ export const NAVIGATE_EVENT = "glue:navigate";
 export function NavProgress() {
   const pathname = usePathname();
   const bar = useRef<HTMLDivElement>(null);
+  const landed = useRef(pathname);
+
+  // Runs before the new page's own effects, because the header comes first in the tree.
+  useLayoutEffect(() => {
+    if (pathname === landed.current) return;
+    hydration.done = true;
+    document.documentElement.dataset.navigated = "";
+  }, [pathname]);
 
   useEffect(() => {
     const start = () => {
       if (bar.current) bar.current.dataset.state = "loading";
     };
     const onClick = (e: MouseEvent) => {
-      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       const link = (e.target as Element).closest("a");
       if (!link || link.target || link.origin !== window.location.origin) return;
       if (link.pathname === window.location.pathname) return;
       start();
     };
-    document.addEventListener("click", onClick);
+    // Capture: a Next link has already called preventDefault by the time the click bubbles up here.
+    document.addEventListener("click", onClick, true);
     window.addEventListener(NAVIGATE_EVENT, start);
     return () => {
-      document.removeEventListener("click", onClick);
+      document.removeEventListener("click", onClick, true);
       window.removeEventListener(NAVIGATE_EVENT, start);
     };
   }, []);

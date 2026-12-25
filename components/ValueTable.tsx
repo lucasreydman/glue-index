@@ -1,11 +1,11 @@
 "use client";
 
-import { ArrowDown, ArrowUp, Search } from "lucide-react";
-import Link from "next/link";
-import { ViewTransition, startTransition, useMemo, useState } from "react";
+import { ViewTransition, useMemo } from "react";
 import { count, money, signed } from "@/lib/format";
-import { useLazyRows } from "./useLazyRows";
-
+import { matches } from "@/lib/names";
+import { Face, TeamLogo } from "./Face";
+import { PlayerLink } from "./PlayerLink";
+import { MoreRows, SearchBox, SortHeader, sortRows, useTable } from "./useTable";
 
 export type ValueRow = {
   rank: number;
@@ -25,44 +25,18 @@ export type ValueRow = {
 
 type SortKey = "per" | "glue" | "salary" | "aav" | "min" | "name";
 
-export function ValueTable({ rows }: { rows: ValueRow[] }) {
-  const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: "per", desc: true });
-  const [query, setQuery] = useState("");
+export function ValueTable({ id, rows }: { id: string; rows: ValueRow[] }) {
+  const { query, setQuery, sort, setSort, limit, showMore } = useTable<SortKey>(id, { key: "per", desc: true });
 
   const scale = useMemo(() => rows.reduce((m, r) => Math.max(m, r.up, -r.down), 1), [rows]);
-  const visible = useMemo(() => {
-    const q = query.trim().toLowerCase();
-    const filtered = q ? rows.filter((r) => r.name.toLowerCase().includes(q) || r.team.toLowerCase() === q) : rows;
-    return [...filtered].sort((a, b) => {
-      const x = a[sort.key];
-      const y = b[sort.key];
-      const order = typeof x === "string" ? x.localeCompare(y as string) : x - (y as number);
-      return (sort.desc ? -order : order) || a.rank - b.rank;
-    });
-  }, [rows, query, sort]);
+  const visible = useMemo(
+    () => sortRows(rows.filter((r) => matches(query, r.name, r.team)), (r) => r[sort.key], sort.desc),
+    [rows, query, sort],
+  );
 
-  const { limit, more, sentinel } = useLazyRows(visible.length);
-
-  const header = (key: SortKey, label: string, title?: string, className = "num") => {
-    const active = sort.key === key;
-    return (
-      <th
-        scope="col"
-        className={className}
-        title={title}
-        aria-sort={active ? (sort.desc ? "descending" : "ascending") : undefined}
-      >
-        <button
-          type="button"
-          className="sort"
-          onClick={() => startTransition(() => setSort({ key, desc: active ? !sort.desc : key !== "name" }))}
-        >
-          {label}
-          {active && (sort.desc ? <ArrowDown size={12} strokeWidth={1.5} /> : <ArrowUp size={12} strokeWidth={1.5} />)}
-        </button>
-      </th>
-    );
-  };
+  const header = (key: SortKey, label: string, title?: string, className?: string) => (
+    <SortHeader id={key} label={label} title={title} className={className} sort={sort} onSort={setSort} />
+  );
 
   const pct = (x: number) => `${Math.min(100, (Math.abs(x) / scale) * 100)}%`;
 
@@ -70,28 +44,19 @@ export function ValueTable({ rows }: { rows: ValueRow[] }) {
     <section className="board-section">
       <div className="board-tools">
         <h2 className="section-title">Best value</h2>
-        <label className="search">
-          <Search size={16} strokeWidth={1.5} aria-hidden="true" />
-          <span className="sr-only">Search players</span>
-          <input
-            type="search"
-            placeholder="Search"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            autoComplete="off"
-          />
-        </label>
+        <SearchBox value={query} onChange={setQuery} />
       </div>
 
       <ViewTransition update="swap" default="none">
         <div className="table-scroll">
-          <table className="board board-careers">
+          <table className="board board-careers board-fold board-value">
             <thead>
               <tr>
                 <th scope="col" className="num col-rank">
                   #
                 </th>
                 {header("name", "Player", undefined, "col-name")}
+                {header("per", "GLUE per $1M", "GLUE divided by this season's salary in millions")}
                 <th scope="col">Team</th>
                 {header("min", "Min", "Minutes played")}
                 {header("glue", "GLUE")}
@@ -103,7 +68,6 @@ export function ValueTable({ rows }: { rows: ValueRow[] }) {
                 </th>
                 {header("salary", "Salary", "This season's salary")}
                 {header("aav", "AAV", "Average annual value over the listed years of the contract")}
-                {header("per", "GLUE per $1M", "GLUE divided by this season's salary in millions")}
               </tr>
             </thead>
             <tbody>
@@ -111,9 +75,24 @@ export function ValueTable({ rows }: { rows: ValueRow[] }) {
                 <tr key={r.id}>
                   <td className="num col-rank">{r.rank}</td>
                   <th scope="row" className="col-name">
-                    <Link href={`/player/${r.id}`}>{r.name}</Link>
+                    <span className="who">
+                      <Face id={r.id} name={r.name} size={28} />
+                      <span className="who-text">
+                        <PlayerLink id={r.id}>{r.name}</PlayerLink>
+                        <span className="who-team with-logo">
+                          <TeamLogo code={r.team} size={14} />
+                          {signed(r.glue)} for {money(r.salary)}
+                        </span>
+                      </span>
+                    </span>
                   </th>
-                  <td className="col-team">{r.team}</td>
+                  <td className="num col-glue">{signed(r.per)}</td>
+                  <td className="col-team">
+                    <span className="with-logo">
+                      <TeamLogo code={r.team} size={18} />
+                      {r.team}
+                    </span>
+                  </td>
                   <td className="num">{count(r.min)}</td>
                   <td className="num">{signed(r.glue)}</td>
                   <td className="col-strip">
@@ -125,17 +104,12 @@ export function ValueTable({ rows }: { rows: ValueRow[] }) {
                   <td className="num">{r.overall}</td>
                   <td className="num">{money(r.salary)}</td>
                   <td className="num">{money(r.aav)}</td>
-                  <td className="num col-glue">{signed(r.per)}</td>
                 </tr>
               ))}
             </tbody>
           </table>
           {visible.length === 0 && <p className="empty">No player matches “{query}”</p>}
-          {more && (
-            <div ref={sentinel} className="more-rows">
-              Showing {limit} of {count(visible.length)}
-            </div>
-          )}
+          <MoreRows limit={limit} total={visible.length} onMore={showMore} />
         </div>
       </ViewTransition>
     </section>

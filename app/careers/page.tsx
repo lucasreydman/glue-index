@@ -1,13 +1,25 @@
 import type { Metadata } from "next";
 import { Page } from "@/components/Page";
 import { CareerTable } from "@/components/CareerTable";
+import { ShareButton } from "@/components/ShareButton";
 import { getCareers, getIndex } from "@/lib/data";
-import { count } from "@/lib/format";
+import { count, signed } from "@/lib/format";
+import { careerList } from "@/lib/lists";
+import { pageMeta } from "@/lib/meta";
 
-export const metadata: Metadata = { title: "Careers" };
+export async function generateMetadata(): Promise<Metadata> {
+  const [careers, index] = await Promise.all([getCareers(), getIndex()]);
+  const [first, second] = careers;
+  return pageMeta({
+    title: "NBA career GLUE leaders",
+    description: `${count(careers.length)} players ranked by career GLUE since ${index.careerSeasons.first}. ${first.name} leads at ${signed(first.glue)}, then ${second.name} at ${signed(second.glue)}.`,
+    path: "/careers",
+    image: "/og/careers",
+  });
+}
 
 export default async function CareersPage() {
-  const [careers, index] = await Promise.all([getCareers(), getIndex()]);
+  const [careers, index, list] = await Promise.all([getCareers(), getIndex(), careerList()]);
   const { first, last } = index.careerSeasons;
 
   return (
@@ -22,6 +34,9 @@ export default async function CareersPage() {
             {count(careers.length)} players · the sum of every completed, qualified season from {first} to {last}.
             Play-by-play did not track fouls drawn before {first}, so earlier seasons cannot be scored
           </p>
+          <div className="actions careers-actions">
+            <ShareButton path="/careers" text={list.text} />
+          </div>
         </div>
       </header>
       <CareerTable rows={careers} />
