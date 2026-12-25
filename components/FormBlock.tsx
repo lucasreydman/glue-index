@@ -12,8 +12,7 @@ export function FormBlock({ form }: { form: FormBoard }) {
     <section className="form">
       <h2 className="section-title">Last 10 games</h2>
       <p className="form-note">
-        Average score per night, {dateRange(form.from, form.through)}. Each bar opens that night. The full season is the
-        better guide to what comes next
+        Average night score, {dateRange(form.from, form.through)}. Season scores are on a different scale
       </p>
       <ol className="form-list">
         {form.rows.map((r, n) => (

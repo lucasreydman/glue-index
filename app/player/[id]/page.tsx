@@ -130,7 +130,7 @@ export default async function PlayerPage({ params }: Props) {
             </>
           }
           glue={featured?.glue}
-          note={featured && (current ? "GLUE this season" : `GLUE in ${featured.season}`)}
+          note={featured && (current ? "Season score" : `${featured.season} score`)}
           heading={(name) => <h1 className="hero-name">{name}</h1>}
         />
         <div>

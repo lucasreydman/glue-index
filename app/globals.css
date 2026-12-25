@@ -948,6 +948,16 @@ a.step:active,
   font-size: 14px;
 }
 
+.game-title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.game-title .meta {
+  font-weight: 400;
+}
+
 .game-season {
   margin-top: 16px;
 }
