@@ -3,6 +3,7 @@ import { Sofia_Sans, Sofia_Sans_Extra_Condensed, Sometype_Mono } from "next/font
 import Link from "next/link";
 import { Finder } from "@/components/Finder";
 import { FreshOnReturn } from "@/components/FreshOnReturn";
+import { Mark } from "@/components/Mark";
 import { NavLinks, TabBar } from "@/components/NavLinks";
 import { NavProgress } from "@/components/NavProgress";
 import { getIndex } from "@/lib/data";
@@ -37,11 +38,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <header className="site-header" style={{ viewTransitionName: "site-header" }}>
           <div className="wrap site-header-inner">
             <Link href="/" className="brand" aria-label="GLUE Index home">
-              <svg className="brand-mark" viewBox="0 0 20 20" aria-hidden="true">
-                <rect x="10" y="2" width="9" height="4" className="mark-credit" />
-                <rect x="10" y="8" width="5" height="4" className="mark-credit" />
-                <rect x="3" y="14" width="7" height="4" className="mark-debit" />
-              </svg>
+              <Mark size={20} className="brand-mark" />
               <span className="brand-name">GLUE</span>
               <span className="brand-sub">{ACRONYM}</span>
             </Link>

@@ -3,6 +3,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { ImageResponse } from "next/og";
+import { Mark } from "@/components/Mark";
 import { signed } from "./format";
 import { ACRONYM } from "./formula";
 import { SITE_URL } from "./meta";
@@ -61,11 +62,7 @@ export async function render(children: React.ReactNode, size = WIDE) {
         }}
       >
         <div style={{ display: "flex", alignItems: "center", paddingBottom: 24, borderBottom: `2px solid ${LINE}` }}>
-          <svg width="44" height="44" viewBox="0 0 20 20">
-            <rect x="10" y="2" width="9" height="4" fill={CREDIT} />
-            <rect x="10" y="8" width="5" height="4" fill={CREDIT} />
-            <rect x="3" y="14" width="7" height="4" fill={DEBIT} />
-          </svg>
+          <Mark size={44} />
           <span style={{ marginLeft: 16, fontFamily: "Display", fontSize: 52, lineHeight: 1 }}>GLUE Index</span>
           <span style={{ marginLeft: "auto", fontSize: 28, color: INK_2 }}>{ACRONYM}</span>
         </div>

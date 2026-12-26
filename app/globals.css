@@ -191,14 +191,6 @@ select {
   flex: none;
 }
 
-.mark-credit {
-  fill: var(--credit);
-}
-
-.mark-debit {
-  fill: var(--debit);
-}
-
 .brand-name {
   font-family: var(--font-display), sans-serif;
   font-size: 28px;
